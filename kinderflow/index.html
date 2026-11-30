@@ -188,14 +188,12 @@ tr.grp td{font-weight:700;color:var(--ink);padding-top:10px;text-align:left}
       <div id="prodBox">
         <div class="grid2">
           <div class="row"><label for="pSide">레일 위치</label><select id="pSide"></select></div>
-          <div class="row"><label for="pHandles">레일당 손잡이 <output id="o_pHandles"></output></label><input type="range" id="pHandles" min="1" max="3" step="1"></div>
+          <div class="row"><label for="pHandles">레일당 손잡이 <output id="o_pHandles"></output></label><input type="range" id="pHandles" min="1" max="8" step="1"></div>
         </div>
-        <div class="row"><label for="pUse">손잡이를 쓰려는 아이 <output id="o_pUse"></output></label><input type="range" id="pUse" min="0" max="100" step="5"></div>
-        <div class="row"><label for="pCall">호출 시 손잡이 이동 속도 <output id="o_pCall"></output></label><input type="range" id="pCall" min="0.2" max="2" step="0.1"></div>
-        <div class="row"><label for="pWait">손잡이를 기다리는 최대 시간 <output id="o_pWait"></output></label><input type="range" id="pWait" min="0" max="40" step="1"></div>
-        <div class="row"><label for="pSpeed">손잡이 사용 시 계단 속도 <output id="o_pSpeed"></output></label><input type="range" id="pSpeed" min="0.7" max="1.4" step="0.05"></div>
-        <label class="tg"><input type="checkbox" id="pButton" checked>레일 양 끝 호출 버튼 사용</label>
-        <p class="note">아이는 레일 끝에 접혀 있던 손잡이를 펴서 잡고, 정면을 보며 앞으로 밀면서 오르내립니다. 손잡이가 반대편 끝에 있으면 버튼으로 불러오고, 그동안 줄 옆에서 기다려요. 손잡이 사용 시 속도는 아직 검증 전이라 기본값을 1.0×(효과 없음)으로 두었습니다.</p>
+        <div class="row"><label for="pCall">접힌 손잡이 이동 속도 (귀환·호출) <output id="o_pCall"></output></label><input type="range" id="pCall" min="0.2" max="2" step="0.1"></div>
+        <div class="row"><label for="pUp">손잡이로 오를 때 속도 <output id="o_pUp"></output></label><input type="range" id="pUp" min="0.8" max="1.5" step="0.05"></div>
+        <div class="row"><label for="pDown">손잡이로 내려갈 때 속도 <output id="o_pDown"></output></label><input type="range" id="pDown" min="0.8" max="1.5" step="0.05"></div>
+        <p class="note">레일이 있는 쪽 레인을 쓰는 아이는 반드시 손잡이를 잡고 이동합니다. 펼친 손잡이는 아이와 함께 주 레일을 따라 오르내리고, 다 쓴 손잡이는 접혀서 벽 쪽 귀환 트랙을 따라 원래 자리로 스스로 돌아가요. 두 트랙의 위치가 달라서 서로 막지 않습니다. 내 쪽에 손잡이가 없으면 줄 맨 앞 아이가 호출 버튼을 누르고 줄 전체가 기다려요.</p>
       </div>
       <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:12px">
         <select id="cmpDur" style="width:auto"><option value="300">5분</option><option value="600" selected>10분</option><option value="1200">20분</option></select>
@@ -212,12 +210,6 @@ tr.grp td{font-weight:700;color:var(--ink);padding-top:10px;text-align:left}
       <div class="row"><label for="stairCap">계단 동시 이용 제한 <output id="o_stairCap"></output></label><input type="range" id="stairCap" min="2" max="24" step="1"></div>
       <div class="info" id="stairInfo"></div>
       <p class="note">폭과 단 높이를 바꾸면 공간을 다시 짓고 처음부터 시작합니다.</p>
-    </div>
-    <div class="card">
-      <h2>활동 분포</h2>
-      <div class="stack" id="distBar"></div>
-      <div id="distRows"></div>
-      <p class="note">다음 놀이를 고를 때 쓰는 확률입니다. 화장실은 분포와 별개로, 아이마다 몇 분에 한 번씩 갑니다(2층).</p>
     </div>
     <div class="card">
       <h2>유저 저니</h2>

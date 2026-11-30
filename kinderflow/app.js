@@ -22,10 +22,9 @@ const SL = {
   riser: { get: () => sim.P.riser, set: v => setParam('riser', +v), fmt: v => Math.round(v * 1000) / 10 + ' cm', lazy: true },
   stairCap: { get: () => sim.P.stairCap, set: v => setParam('stairCap', v | 0), fmt: v => v + '명' },
   pHandles: { get: () => sim.P.product.handles, set: v => setParam('product', { handles: v | 0 }), fmt: v => v + '개', lazy: true },
-  pUse: { get: () => sim.P.product.useProb, set: v => setParam('product', { useProb: +v }), fmt: v => v + '%' },
   pCall: { get: () => sim.P.product.callSpeed, set: v => setParam('product', { callSpeed: +v }), fmt: v => (+v).toFixed(1) + ' m/s' },
-  pWait: { get: () => sim.P.product.maxWait, set: v => setParam('product', { maxWait: +v }), fmt: v => v + '초' },
-  pSpeed: { get: () => sim.P.product.speedFactor, set: v => setParam('product', { speedFactor: +v }), fmt: v => (+v).toFixed(2) + '×' }
+  pUp: { get: () => sim.P.product.speedUp, set: v => setParam('product', { speedUp: +v }), fmt: v => (+v).toFixed(2) + '×' },
+  pDown: { get: () => sim.P.product.speedDown, set: v => setParam('product', { speedDown: +v }), fmt: v => (+v).toFixed(2) + '×' }
 };
 const paint = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
 for (const id in SL) {
@@ -41,18 +40,10 @@ function stairInfo(w, r) {
 }
 stairInfo();
 
-/* ---------------- 활동 분포 */
-const DIST = [['stair', '계단 이용 (다른 층으로)', '#d8a400'], ['slide', '미끄럼틀', '#f08a24'], ['read', '독서', '#7f72b0'], ['toy', '장난감·블록 놀이', '#e8d27a'], ['rest', '휴식', '#c9c2d6']];
-$('distRows').innerHTML = DIST.map(([k, n]) => `<div class="row"><label for="d_${k}">${n} <output id="od_${k}"></output></label><input type="range" id="d_${k}" min="0" max="100" step="1"></div>`).join('');
-function paintDist() { const d = sim.P.dist, tot = DIST.reduce((s, [k]) => s + d[k], 0) || 1; $('distBar').innerHTML = DIST.map(([k, , c]) => `<i style="width:${d[k] / tot * 100}%;background:${c}"></i>`).join(''); for (const [k] of DIST) $('od_' + k).textContent = Math.round(d[k] / tot * 100) + '%'; }
-for (const [k, , c] of DIST) { const el = $('d_' + k); el.value = sim.P.dist[k]; el.style.setProperty('--c', c); paint(el); el.addEventListener('input', () => { paint(el); setParam('dist', { [k]: +el.value }); paintDist(); }); }
-paintDist();
-
 /* ---------------- 제품·시나리오 */
 $('pSide').innerHTML = Object.entries(RAIL_SIDES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 $('pSide').value = sim.P.product.railSide;
 $('pSide').addEventListener('change', e => setParam('product', { railSide: e.target.value }));
-$('pButton').addEventListener('change', e => setParam('product', { callButton: e.target.checked }));
 function paintScen() { const B = sim.P.scenario === 'B'; $('cScen').textContent = B ? 'B · 손잡이 레일' : 'A · 일반 계단'; $('cScenChip').classList.toggle('live', B); $('prodBox').style.opacity = B ? 1 : 0.55; }
 paintScen();
 
@@ -116,9 +107,9 @@ $('stats').innerHTML = CARDS.map(([k, n, , u, c]) => `<div class="st ${c}"><smal
 function paintStats() {
   for (const [k, , f] of CARDS) { const v = String(f(stats)); const el = $('sv_' + k); if (el.textContent !== v) el.textContent = v; }
   $('su_handle').textContent = sim.rails.length ? '회' : '';
-  $('sl_waiting').textContent = `대기 (계단 ${stats.waitStair}·손잡이 ${stats.waitHandle})`;
+  $('sl_waiting').textContent = sim.rails.length ? `대기 (손잡이 기다림 ${stats.waitHandle})` : '대기 중';
   $('sl_dens').textContent = '계단 혼잡 · ' + (stats.density < 0.15 ? '낮음' : stats.density < 0.35 ? '보통' : stats.density < 0.6 ? '높음' : '매우 높음');
-  $('sl_handle').textContent = sim.rails.length ? `손잡이 (호출 ${stats.calls}·포기 ${stats.gaveUp})` : '손잡이 (시나리오 B)';
+  $('sl_handle').textContent = sim.rails.length ? `손잡이 사용 (호출 ${stats.calls}회)` : '손잡이 (시나리오 B)';
   const t = 9 * 60 + Math.floor(sim.time) % 600, hh = Math.floor(t / 60), mm = t % 60;
   $('cClock').textContent = (hh < 12 ? '오전 ' : '오후 ') + ((hh - 1) % 12 + 1) + ':' + String(mm).padStart(2, '0');
   $('cKids').textContent = stats.total + '명'; $('cTeach').textContent = stats.teachers + '명';
@@ -147,7 +138,7 @@ function renderWho() {
 function updWho() {
   const a = sim.agents.find(b => b.id === view.selected); if (!a) { if (view.selected != null) { view.selected = null; renderWho(); } return; } if (!$('wName')) return;
   const z = sim.inZone(a);
-  $('wState').textContent = STATES[a.state] + (a.handle ? ' · 손잡이 사용' : '') + (z ? ' · ' + z.name : a.mode === 'stair' ? ' · 계단 위' : '');
+  $('wState').textContent = STATES[a.state] + (a.doing ? ' · ' + a.doing : '') + (a.handle ? ' · 손잡이 사용' : '') + (z ? ' · ' + z.name : a.mode === 'stair' ? ' · 계단 위' : '');
   if (a.kind === 'teacher') return;
   $('wUp').textContent = a.up + '회'; $('wDown').textContent = a.down + '회'; $('wSlide').textContent = a.slides + '회';
   const jr = $('wJr'); jr.innerHTML = '';
@@ -176,7 +167,7 @@ $('cmpRun').addEventListener('click', async () => {
     ['계단'], ['평균 계단 이동 시간 (초)', s => s.avgStairTime, 'f1'], ['평균 계단 대기 시간 (초)', s => s.avgWait, 'f1'], ['시간당 계단 통과 인원', s => s.throughputHour, 'f0'],
     ['계단 주변 혼잡도 (명/m²)', s => s.density, 'f2'], ['최대 동시 계단 인원', s => s.peakOnStair, 'f0'], ['상행 비율', s => s.upShare, 'pc'], ['계단 마주침 (회/시간)', s => s.encountersHour, 'f0'],
     ['손잡이 레일'], ['손잡이 이용률 (계단 진입 대비)', s => s.handleUseRate, 'pc'], ['손잡이로 이동한 시간 (초)', s => s.avgStairTimeH, 'f1'], ['손잡이 없이 이동한 시간 (초)', s => s.avgStairTimeN, 'f1'],
-    ['손잡이 호출 (회/시간)', s => s.callsHour, 'f0'], ['손잡이 평균 대기 (초)', s => s.handleWaitAvg, 'f1'], ['기다리다 포기', s => s.gaveUp, 'f0'],
+    ['손잡이 호출 (회/시간)', s => s.callsHour, 'f0'], ['손잡이 자동 귀환 (회/시간)', s => s.returnsHour, 'f0'], ['줄 맨 앞에서 손잡이 기다린 시간 (초)', s => s.handleWaitAvg, 'f1'],
     ['동선'], ...(script.length ? [['이야기 시간 모이는 데 (초)', s => evT(s, 'story'), 'f0'], ['점심시간 모이는 데 (초)', s => evT(s, 'lunch'), 'f0']] : []),
     ['어린이 1명당 방문 구역 수', s => s.zonesPerChild, 'f1'], ['내려갈 때 미끄럼틀 비율', s => s.slideShare, 'pc']
   ];
@@ -190,7 +181,7 @@ window.KinderFlow = {
   SetTeacherCount: n => { $('teachers').value = n; $('teachers').dispatchEvent(new Event('input')); },
   SetWalkingSpeed: v => { $('walkSpeed').value = v; $('walkSpeed').dispatchEvent(new Event('input')); },
   SetSpawnRate: v => { $('spawnRate').value = v; $('spawnRate').dispatchEvent(new Event('input')); },
-  SetActivityDistribution: d => { for (const k in d) { const el = $('d_' + k); if (el) { el.value = d[k]; el.dispatchEvent(new Event('input')); } } },
+  SetActivityDistribution: d => setParam('dist', d),
   SetSimulationSpeed: v => setSpeed(+v), PlaySimulation: () => setSpeed(lastSpeed), PauseSimulation: () => setSpeed(0),
   ResetSimulation: () => { sim.reset(); afterReset(); },
   SetFloorView: f => { view.setFloor(f); press('floorSeg', 'f', f); },
@@ -208,7 +199,7 @@ function loop(now) {
   statsAcc += dt; if (statsAcc > 0.25) { statsAcc = 0; stats = sim.stats(); view.stats = stats; paintStats(); updWho(); }
   view.frame(dt, speed ? dt * speed : 0);
   const tip = $('tip'), a = hoverId != null && sim.agents.find(b => b.id === hoverId);
-  if (a) { const p = view.screenOf(a.id); if (p) { tip.classList.add('on'); tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.textContent = `${a.name} · ${STATES[a.state]}${a.handle ? ' · 손잡이' : ''}`; } } else tip.classList.remove('on');
+  if (a) { const p = view.screenOf(a.id); if (p) { tip.classList.add('on'); tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.textContent = `${a.name} · ${a.doing || STATES[a.state]}${a.handle ? ' · 손잡이' : ''}`; } } else tip.classList.remove('on');
   requestAnimationFrame(loop);
 }
 view.stats = stats; paintStats();

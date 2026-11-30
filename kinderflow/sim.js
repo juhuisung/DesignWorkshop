@@ -14,14 +14,14 @@ export const CONFIG = {
   teacherStair: 1.5,                          // 선생님은 어린이보다 계단을 빨리 이동
   slideTime: 2.4,
   actDur: { toy: [10, 28], read: [16, 40], rest: [8, 20], slideStay: [2, 4], wc: [6, 12] },
-  needEvery: [200, 520],                      // 화장실에 가고 싶어지는 간격 (시뮬레이션 초)
+  needEvery: [420, 900],                      // 화장실에 가고 싶어지는 간격 (시뮬레이션 초)
   entrance: { x: 1.6, zIn: 10.2, zOut: 11.7 },
   slide: { x: 13.7, zTop: 5.0, zEnd: 9.0, land: { x: 13.7, z: 9.5 } }
 };
 
 export const DEFAULTS = {
   childCount: 24, teachers: 2, walkSpeed: 1.0, spawnRate: 20, simSpeed: 1,
-  dist: { stair: 35, slide: 15, read: 15, toy: 20, rest: 15 },
+  dist: { stair: 30, slide: 15, read: 15, toy: 25, rest: 15 }, // stair = 다른 층 공간으로 옮겨 갈 의향(%), 나머지 = 활동 선호도
   stairWidth: 1.6, riser: 0.15, stairCap: 14,
   scenario: 'A', product: { ...PRODUCT_DEFAULTS }, seed: 20261130
 };
@@ -29,7 +29,7 @@ export const DEFAULTS = {
 export const STATES = {
   spawn: '등장', walking: '이동', waiting: '대기', climbing: '계단 오르기', descending: '계단 내려가기',
   playing: '놀이', reading: '독서', sliding: '미끄럼틀', idle: '휴식', restroom: '화장실', leaving: '귀가',
-  grabbing: '손잡이 잡는 중', eating: '점심 먹기', listening: '이야기 듣기', lining: '하원 줄서기', supervising: '아이들 돌보기'
+  grabbing: '손잡이 잡는 중', crafting: '만들기 활동', eating: '점심 먹기', listening: '이야기 듣기', lining: '하원 줄서기', supervising: '아이들 돌보기'
 };
 
 export const EVENTS = {
@@ -37,6 +37,18 @@ export const EVENTS = {
   story: { name: '이야기 시간', zone: 'read', act: 'listen', hold: 20, note: '모두 2층 독서 공간으로' },
   home: { name: '하원 준비', zone: 'entrance', act: 'line', hold: 12, note: '모두 1층 출입구 앞으로' }
 };
+
+// 공간별로 아이가 하는 일. dur = 머무는 시간(초), energy = 1분당 기운 변화(+는 회복, −는 소모).
+export const ACTIVITIES = {
+  toy1:  { act: 'toy',   pref: 'toy',   dur: [70, 180],  energy: -0.12, doing: ['자동차 놀이', '역할 놀이', '인형 놀이', '소꿉놀이'] },
+  dine:  { act: 'craft', pref: 'craft', dur: [90, 210],  energy: -0.02, doing: ['그림 그리기', '점토 만들기', '색종이 접기', '스티커 붙이기'] },
+  rest1: { act: 'rest',  pref: 'rest',  dur: [40, 100],  energy: 0.35,  doing: ['쿠션에 기대 쉬기', '친구와 이야기하기', '물 마시기'] },
+  read:  { act: 'read',  pref: 'read',  dur: [80, 200],  energy: 0.10,  doing: ['그림책 보기', '책 고르기', '친구와 같이 책 보기'] },
+  block: { act: 'toy',   pref: 'block', dur: [90, 200],  energy: -0.08, doing: ['블록 쌓기', '기찻길 만들기', '성 만들기'] },
+  rest2: { act: 'rest',  pref: 'rest',  dur: [40, 100],  energy: 0.35,  doing: ['창밖 구경하기', '누워서 쉬기', '친구와 이야기하기'] },
+  slide: { act: 'toy',   pref: 'slide', dur: [3, 8],     energy: 0,     doing: ['미끄럼틀 타기'] }
+};
+const PREF_KEYS = ['toy', 'craft', 'block', 'read', 'rest', 'slide'];
 
 const NAMES = ['지우', '서윤', '하준', '도윤', '서아', '하윤', '이준', '시우', '지호', '지안', '은우', '수아', '유준', '아린', '예준', '하린', '주원', '지아', '서진', '윤서', '건우', '채아', '우진', '소율', '선우', '나은', '연우', '다온', '로아', '이안', '시아', '민준', '서준', '하람', '리아', '도하', '예린', '태오', '유나', '승우', '지율', '한결', '라온', '새봄', '초아', '다인', '수호', '윤우', '가온', '해솔'];
 const TNAMES = ['김 선생님', '이 선생님', '박 선생님', '최 선생님', '정 선생님'];
@@ -209,7 +221,7 @@ export class Sim {
     this.flow = { dir: null, start: 0, yieldTo: null };
     this.ev = null; this.evLog = [];
     this.met = { waits: [], stairTimes: [], stairTimesH: [], stairTimesN: [], passes: [], up: 0, down: 0, encounters: 0, encKeys: new Set(), entries: 0,
-      handleTries: 0, handleUses: 0, calls: 0, gaveUp: 0, handleWaits: [], handleTravel: 0, densSamples: [], slideDescents: 0, stairDescents: 0, onStairSamples: [] };
+      handleTries: 0, handleUses: 0, calls: 0, returns: 0, gaveUp: 0, handleWaits: [], handleTravel: 0, densSamples: [], slideDescents: 0, stairDescents: 0, onStairSamples: [] };
     this.history = [];
     this.namePool = NAMES.slice();
     this.spots = this.makeSpots();
@@ -241,19 +253,23 @@ export class Sim {
       f: 0, x: 0, z: 0, y: 0, hd: Math.PI, mode: 'floor', state: 'spawn', plan: [], cur: null, path: null, pi: 0,
       journey: [], trail: [], trT: 0, up: 0, down: 0, slides: 0, dwell: {}, leader: null, follower: null, destZone: null, crowd: 1, avoiding: false,
       phase: this.rng() * 6, alpha: 1, leaving: false, gone: false, delay: 0, s: 0, lane: null, dir: null, ghost: 0,
-      need: this.rand(...CONFIG.needEvery), handle: null, rail: null, wantHandle: false };
+      need: this.rand(...CONFIG.needEvery), handle: null, rail: null, wantHandle: false,
+      pref: T ? null : this.makePrefs(), energy: this.rand(0.6, 1), recent: [], resume: null, doing: '' };
+  }
+  makePrefs() { // 아이마다 다른 성격: 좋아하는 활동 하나는 특히 더 좋아함
+    const p = {}; for (const k of PREF_KEYS) p[k] = this.rand(0.4, 1.6);
+    p[PREF_KEYS[Math.floor(this.rng() * PREF_KEYS.length)]] *= 2.2; return p;
   }
   spawn(scatter) {
     const a = this.newAgent('kid');
     if (!scatter && this.rng() < 0.3) { const c = this.agents.filter(b => b.kind === 'kid' && !b.leader && !b.follower && !b.leaving && b.mode === 'floor'); if (c.length) { const L = c[Math.floor(this.rng() * c.length)]; a.leader = L; L.follower = a; } }
     if (scatter) {
       a.need = this.rand(30, CONFIG.needEvery[1]);
-      const zs = this.world.zones.filter(z => ['toy', 'read', 'rest'].includes(z.kind));
-      const z = zs[Math.floor(this.rng() * zs.length)], p = this.randIn(z);
+      const zs = this.world.zones.filter(z => ACTIVITIES[z.id] && z.id !== 'slide');
+      const z = zs[Math.floor(this.rng() * zs.length)], p = this.spotIn(z), A = ACTIVITIES[z.id];
       a.f = z.f; a.x = p.x; a.z = p.z; a.y = z.f * CONFIG.FH; a.hd = this.rng() * 6.28;
-      const act = z.kind === 'read' ? 'read' : z.kind === 'rest' ? 'rest' : 'toy';
       a.destZone = z.id; a.journey.push({ zone: 'entrance', t0: this.time, t1: this.time });
-      this.startStep(a, { k: 'act', zone: z.id, act, dur: this.rand(2, CONFIG.actDur[act][1]) });
+      this.startStep(a, { k: 'act', zone: z.id, act: A.act, dur: this.rand(5, A.dur[1]) });
     } else this.enterDoor(a);
     this.agents.push(a); return a;
   }
@@ -274,27 +290,44 @@ export class Sim {
     if (this.ev && !a.evJoined) return this.joinEvent(a);
     if (a.need <= 0) return this.planZone(a, this.zone('wc'), 'wc');
     if (a.leader && (a.leader.gone || a.leader.leaving)) { a.leader.follower = null; a.leader = null; }
-    if (a.leader && a.leader.destZone && !['slide', 'wc', 'entrance'].includes(a.leader.destZone)) {
-      const z = this.zone(a.leader.destZone); return this.planZone(a, z, z.kind === 'read' ? 'read' : z.kind === 'rest' ? 'rest' : 'toy', true);
+    if (a.leader && a.leader.destZone && ACTIVITIES[a.leader.destZone] && a.leader.destZone !== 'slide') {
+      const z = this.zone(a.leader.destZone); return this.planZone(a, z, ACTIVITIES[z.id] ? ACTIVITIES[z.id].act : 'toy', true);
     }
-    const d = this.P.dist, keys = ['stair', 'slide', 'read', 'toy', 'rest'], tot = keys.reduce((s, k) => s + Math.max(0, d[k]), 0) || 1;
-    let r = this.rng() * tot, cat = 'toy';
-    for (const k of keys) { if (r < Math.max(0, d[k])) { cat = k; break; } r -= Math.max(0, d[k]); }
-    const zs = this.world.zones;
-    if (cat === 'slide') return this.planSlide(a);
-    if (cat === 'read') return this.planZone(a, this.zone('read'), 'read');
-    if (cat === 'stair') { const c = zs.filter(z => z.f !== a.f && ['toy', 'read', 'rest'].includes(z.kind)), z = c[Math.floor(this.rng() * c.length)]; return this.planZone(a, z, z.kind === 'read' ? 'read' : z.kind === 'rest' ? 'rest' : 'toy'); }
-    const c = zs.filter(z => z.f === a.f && z.kind === cat && z.id !== a.lastZone), pool = c.length ? c : zs.filter(z => z.kind === cat);
-    return this.planZone(a, pool[Math.floor(this.rng() * pool.length)], cat);
+    // 화장실 다녀온 뒤에는 하던 놀이로 돌아가는 경우가 많음
+    if (a.resume && this.rng() < 0.7) { const r = a.resume; a.resume = null; const z = this.zone(r.zone); return this.planZone(a, z, ACTIVITIES[z.id].act, false, null, r.left); }
+    a.resume = null;
+    // 성격 × 기운 × 새로움 × 붐빔 × 층 이동 부담으로 다음 할 일을 고름
+    const d = this.P.dist, cross = Math.max(0.02, d.stair / 100), base = { toy: d.toy, craft: d.toy * 0.8, block: d.toy * 0.8, read: d.read, rest: d.rest, slide: d.slide };
+    const E = a.energy, cand = [];
+    for (const z of this.world.zones) {
+      const A = ACTIVITIES[z.id]; if (!A) continue;
+      let w = Math.max(0, base[A.pref]) / 20 * a.pref[A.pref];
+      if (A.pref === 'rest') w *= 0.15 + 3 * (1 - E) * (1 - E);
+      else if (A.pref === 'slide' || A.pref === 'toy') w *= 0.3 + E;
+      else if (A.pref === 'read') w *= 0.6 + 0.8 * (1 - E);
+      const ri = a.recent.indexOf(z.id); if (ri === 0) w *= 0.08; else if (ri === 1) w *= 0.35; else if (ri === 2) w *= 0.7;
+      if (z.id !== 'slide') w *= Math.max(0.05, 1 - (this.zc ? this.zc[z.id] || 0 : 0) / z.cap);
+      const startF = z.id === 'slide' ? 1 : z.f;
+      if (startF !== a.f) w *= cross;
+      if (w > 0) cand.push([z, w]);
+    }
+    let tot = cand.reduce((t, c) => t + c[1], 0), r = this.rng() * tot, pick = cand[0] ? cand[0][0] : this.zone('toy1');
+    for (const [z, w] of cand) { if (r < w) { pick = z; break; } r -= w; }
+    if (pick.id === 'slide') return this.planSlide(a);
+    return this.planZone(a, pick, ACTIVITIES[pick.id].act);
   }
-  planZone(a, z, act, follow = false, spot = null) {
+  spotIn(z) { // 만들기 활동은 식탁 의자에, 나머지는 공간 안 빈 곳에
+    if (z.id === 'dine') { const free = this.world.seats.filter(p => !this.agents.some(b => b.cur && b.cur.k === 'act' && Math.hypot(b.x - p.x, b.z - p.z) < 0.3)); if (free.length) { const p = free[Math.floor(this.rng() * free.length)]; return { x: p.x, z: p.z }; } }
+    return this.randIn(z);
+  }
+  planZone(a, z, act, follow = false, spot = null, dur = null) {
     a.destZone = z.id;
     if (z.f !== a.f) a.plan.push({ k: 'stair', dir: z.f > a.f ? 'up' : 'down' });
-    const p = spot || this.randIn(z);
+    const p = spot || (a.kind === 'kid' ? this.spotIn(z) : this.randIn(z)), A = ACTIVITIES[z.id];
     a.plan.push({ k: 'goto', f: z.f, x: p.x, z: p.z });
-    a.plan.push({ k: 'act', zone: z.id, act, dur: act === 'event' ? 1e9 : act === 'sup' ? this.rand(6, 12) : this.rand(...CONFIG.actDur[act]), follow });
+    a.plan.push({ k: 'act', zone: z.id, act, dur: dur != null ? dur : act === 'event' ? 1e9 : act === 'sup' ? this.rand(6, 12) : A && act === A.act ? this.rand(...A.dur) : this.rand(...CONFIG.actDur[act]), follow });
   }
-  planSlide(a) { a.destZone = 'slide'; if (a.f === 0) a.plan.push({ k: 'stair', dir: 'up' }); a.plan.push({ k: 'slide' }); a.plan.push({ k: 'act', zone: 'slide', act: 'toy', dur: this.rand(...CONFIG.actDur.slideStay) }); }
+  planSlide(a) { a.destZone = 'slide'; a.energy = Math.max(0, a.energy - 0.08); if (a.f === 0) a.plan.push({ k: 'stair', dir: 'up' }); a.plan.push({ k: 'slide' }); a.plan.push({ k: 'act', zone: 'slide', act: 'toy', dur: this.rand(...CONFIG.actDur.slideStay) }); }
   planLeave(a) { a.destZone = 'entrance'; if (a.f === 1) a.plan.push({ k: 'stair', dir: 'down' }); a.plan.push({ k: 'goto', f: 0, x: CONFIG.entrance.x + this.rand(-0.3, 0.3), z: CONFIG.entrance.zIn }); a.plan.push({ k: 'exit' }); }
   planTeacher(a) {
     if (a.leaving) return this.planLeave(a);
@@ -354,17 +387,21 @@ export class Sim {
     else if (st.k === 'act') {
       st.t = st.dur; st.mt = this.rand(1, 4); st.home = { x: a.x, z: a.z };
       const ev = this.ev;
-      a.state = st.act === 'read' ? 'reading' : st.act === 'rest' ? 'idle' : st.act === 'wc' ? 'restroom' : st.act === 'sup' ? 'supervising'
+      a.state = st.act === 'craft' ? 'crafting' : st.act === 'read' ? 'reading' : st.act === 'rest' ? 'idle' : st.act === 'wc' ? 'restroom' : st.act === 'sup' ? 'supervising'
         : st.act === 'event' ? ({ eat: 'eating', listen: 'listening', line: 'lining' })[EVENTS[ev ? ev.type : 'home'].act] : 'playing';
       if (st.act === 'event' && ev && !a.evArr) { a.evArr = true; ev.arrived++; }
       if (st.act === 'event' && ev) { const c = this.spots[ev.type + 'Center']; a.hd = Math.atan2(c.x - a.x, c.z - a.z); }
-      if (a.kind === 'kid') { a.journey.push({ zone: st.act === 'event' ? 'ev:' + (ev ? ev.type : '') : st.zone, t0: this.time, t1: null }); a.lastZone = st.zone; }
+      if (a.kind === 'kid') { a.journey.push({ zone: st.act === 'event' ? 'ev:' + (ev ? ev.type : '') : st.zone, t0: this.time, t1: null }); a.lastZone = st.zone;
+        const A = ACTIVITIES[st.zone]; a.doing = st.act === 'wc' ? '화장실 다녀오기' : A && st.act === A.act ? A.doing[Math.floor(this.rng() * A.doing.length)] : '';
+        if (A && st.act === A.act && a.recent[0] !== st.zone) { a.recent.unshift(st.zone); a.recent.length = Math.min(a.recent.length, 3); } }
     }
     else if (st.k === 'stair') { st.q = st.dir === 'up' ? this.qUp : this.qDown; st.ph = 'approach'; st.retarget = 0; a.state = a.leaving ? 'leaving' : 'walking'; st.hd = false; this.retargetQueue(a, st); }
     else if (st.k === 'slide') { st.ph = 'approach'; st.retarget = 0; a.state = 'walking'; this.retargetSlide(a, st); }
     else if (st.k === 'exit') { a.state = 'leaving'; st.tx = a.x; st.tz = CONFIG.entrance.zOut + 0.3; }
   }
-  closeJourney(a) { const st = a.cur; if (st && st.k === 'act') { if (st.act === 'wc') a.need = this.rand(...CONFIG.needEvery); const j = a.journey[a.journey.length - 1]; if (j && j.t1 === null) { j.t1 = this.time; a.dwell[j.zone] = (a.dwell[j.zone] || 0) + (j.t1 - j.t0); } } }
+  closeJourney(a) { const st = a.cur; if (st && st.k === 'act') { if (st.act === 'wc') a.need = this.rand(...CONFIG.needEvery);
+      const A = ACTIVITIES[st.zone]; if (a.kind === 'kid' && A && st.act === A.act) { a.energy = Math.min(1, Math.max(0, a.energy + A.energy * (st.dur - Math.max(0, st.t)) / 60)); if (a.need <= 0 && st.t > 15) a.resume = { zone: st.zone, left: st.t }; }
+      a.doing = ''; const j = a.journey[a.journey.length - 1]; if (j && j.t1 === null) { j.t1 = this.time; a.dwell[j.zone] = (a.dwell[j.zone] || 0) + (j.t1 - j.t0); } } }
   endStep(a) { this.closeJourney(a); a.cur = null; if (a.pendingEvent && this.ev) { a.pendingEvent = false; this.joinEvent(a); if (a.cur || a.plan.length) return; } if (a.plan.length) this.startStep(a, a.plan.shift()); else if (!a.gone) this.chooseNext(a); }
   endStepSilently(a) { this.closeJourney(a); a.cur = null; a.plan = []; }
   setPath(a, x, z) { const p = this.nav[a.f].path(a.x, a.z, x, z); a.path = p && p.length ? p : [{ x, z }]; a.pi = 0; a.stuck = 0; }
@@ -403,12 +440,13 @@ export class Sim {
     for (const r of this.railsFor(dir)) for (const h of r.handles) {
       if (h.state !== 'park' || h.end === end || h.slot !== 0) continue;
       const lo = Math.min(h.s, target), hi = Math.max(h.s, target);
-      if (r.handles.some(o => o !== h && (o.state === 'held' || o.state === 'grab' || o.state === 'move') && o.s > lo && o.s < hi)) continue;
+      if (r.handles.some(o => o !== h && o.state === 'move' && o.target !== end && o.s > lo && o.s < hi)) continue;
       const d = Math.abs(h.s - target); if (d < bd) { bd = d; best = { r, h }; }
     }
     return best;
   }
   releaseHandle(a) { const h = a.handle; if (!h) return; h.state = 'park'; h.holder = null; h.end = h.s < this.world.stair.run / 2 ? 'bottom' : 'top'; h.s = endS(this.world.stair, h.end) + (h.end === 'bottom' ? 0.001 : -0.001); restack(a.rail, this.world.stair); a.handle = null; a.rail = null; }
+  atEnd(o, end, tgt) { return (o.state === 'park' && o.end === end) || (o.state === 'grab' && Math.abs(o.s - tgt) < 0.6); }
   railTick(dt) {
     const S = this.world.stair, P = this.P.product;
     for (const r of this.rails) {
@@ -417,7 +455,7 @@ export class Sim {
         if (h.state === 'held') { const a = h.holder; if (!a || a.gone) { h.state = 'park'; h.holder = null; h.end = h.s < S.run / 2 ? 'bottom' : 'top'; changed = true; continue; } h.s = a.s + HANDLE.lead * (a.dir === 'up' ? 1 : -1); }
         else if (h.state === 'move') {
           const tgt = endS(S, h.target), sg = Math.sign(tgt - h.s); let ns = h.s + sg * P.callSpeed * dt, arrived = sg === 0 || (sg > 0 ? ns >= tgt : ns <= tgt);
-          for (const o of r.handles) { if (o === h) continue; if (sg > 0 && o.s > h.s && ns > o.s - HANDLE.gap) { if (o.state === 'park' && o.end === h.target) arrived = true; else ns = o.s - HANDLE.gap; } if (sg < 0 && o.s < h.s && ns < o.s + HANDLE.gap) { if (o.state === 'park' && o.end === h.target) arrived = true; else ns = o.s + HANDLE.gap; } }
+          for (const o of r.handles) { if (o === h || o.state === 'held' || (o.state === 'grab' && !this.atEnd(o, h.target, tgt))) continue; if (sg > 0 && o.s > h.s && ns > o.s - HANDLE.gap) { if (this.atEnd(o, h.target, tgt)) arrived = true; else ns = o.s - HANDLE.gap; } if (sg < 0 && o.s < h.s && ns < o.s + HANDLE.gap) { if (this.atEnd(o, h.target, tgt)) arrived = true; else ns = o.s + HANDLE.gap; } }
           if (arrived) { h.state = 'park'; h.end = h.target; h.target = null; this.met.handleTravel += Math.abs(tgt - h.s); h.s = tgt + (h.end === 'bottom' ? 0.001 : -0.001); changed = true; }
           else { this.met.handleTravel += Math.abs(ns - h.s); h.s = ns; }
         }
@@ -458,7 +496,7 @@ export class Sim {
     const up = a.dir === 'up';
     a.mode = 'floor'; a.f = up ? 1 : 0; a.y = up ? CONFIG.FH : 0;
     const tt = this.time - a.stairT0, withH = !!a.handle;
-    if (a.handle) { const h = a.handle; h.state = 'park'; h.holder = null; h.end = up ? 'top' : 'bottom'; h.s = endS(S, h.end) + (up ? -0.001 : 0.001); restack(a.rail, S); a.handle = null; a.rail = null; }
+    if (a.handle) { const h = a.handle, arr = up ? 'top' : 'bottom'; h.holder = null; if (h.home && h.home !== arr) { h.state = 'move'; h.target = h.home; h.caller = null; this.met.returns++; } else { h.state = 'park'; h.end = arr; h.s = endS(S, arr) + (up ? -0.001 : 0.001); } restack(a.rail, S); a.handle = null; a.rail = null; }
     if (a.kind === 'kid') {
       this.met.stairTimes.push(tt); (withH ? this.met.stairTimesH : this.met.stairTimesN).push(tt); this.met.passes.push(this.time);
       if (withH) this.met.handleUses++;
@@ -477,7 +515,7 @@ export class Sim {
     const laneW = S.w / S.nL, rf = Math.sqrt(0.15 / S.r);
     for (const a of this.onStair.slice()) {
       const sign = a.dir === 'up' ? 1 : -1;
-      let v = a.spd * P.walkSpeed * CONFIG.stairSpeed[a.dir] * rf * (laneW < 0.75 ? 0.85 : 1) * (a.kind === 'teacher' ? CONFIG.teacherStair : 1) * (a.handle ? P.product.speedFactor : 1);
+      let v = a.spd * P.walkSpeed * CONFIG.stairSpeed[a.dir] * rf * (laneW < 0.75 ? 0.85 : 1) * (a.kind === 'teacher' ? CONFIG.teacherStair : 1) * (a.handle ? (a.dir === 'up' ? P.product.speedUp : P.product.speedDown) : 1);
       let lg = 99;
       for (const b of this.onStair) { if (b === a || b.lane !== a.lane || b.dir !== a.dir) continue; const g = (b.s - a.s) * sign; if (g > 0 && g < lg) lg = g; }
       a.stairHold = false;
@@ -535,27 +573,28 @@ export class Sim {
       if (this.walk(a, dt) || Math.hypot(a.x - st.tx, a.z - st.tz) < 0.45) { st.q.list.push(a); st.qJoin = this.time; st.ph = 'queue'; }
       return;
     }
-    if (st.ph === 'hwait' || st.ph === 'hgo' || st.ph === 'hgrab') return this.handleStep(a, st, dt);
+    if (st.ph === 'hgo' || st.ph === 'hgrab') return this.handleStep(a, st, dt);
     if (st.ph !== 'queue') return;
     a.state = 'waiting'; a.waitKind = 'stair';
     const i = st.q.list.indexOf(a), t = st.q.slot(i);
     this.straight(a, t.x, t.z, dt, 0.7 * a.spd * P.walkSpeed);
     if (i !== 0 || Math.hypot(a.x - t.x, a.z - t.z) > 0.25) return;
     this.face(a, st.dir === 'up' ? Math.PI / 2 : -Math.PI / 2, dt);
-    // 손잡이를 쓸지 결정 (줄 맨 앞에서 한 번)
-    if (!st.hd) { st.hd = true; st.hw = 0; a.wantHandle = a.kind === 'kid' && this.railsFor(st.dir).length > 0 && this.rng() < P.product.useProb / 100; if (a.wantHandle) this.met.handleTries++; }
-    if (a.wantHandle) {
+    // 레일이 있는 쪽이면 손잡이를 반드시 잡고 이동한다. 손잡이가 없으면 줄 맨 앞에서 기다린다.
+    if (!st.hd) { st.hd = true; st.hw = 0; a.wantHandle = a.kind === 'kid' && this.railsFor(st.dir).length > 0; if (a.wantHandle) this.met.handleTries++; }
+    if (a.wantHandle && !a.handle) {
       const end = st.dir === 'up' ? 'bottom' : 'top';
-      st.q.remove(a);
-      if (!this.hWait[end].length && this.grabAt(a, st, end)) { this.met.handleWaits.push(0); return; }
-      this.hWait[end].push(a); st.ph = 'hwait'; st.hw = 0; st.called = null; return;
+      if (this.grabAt(a, st, end)) { st.q.remove(a); this.met.handleWaits.push(st.hw); return; }
+      st.hw += dt; a.waitKind = 'handle';
+      if (!st.called && !this.findHandleSomewhere(st.dir)) { const c = this.findCallable(st.dir, end); if (c) { c.h.state = 'move'; c.h.target = end; c.h.caller = a; st.called = c; this.met.calls++; } }
+      return;
     }
     const lane = this.stairLaneFor(st.dir);
     if (lane) this.enterStair(a, st, lane);
   }
   // 손잡이가 내 쪽 끝에 접혀 있으면 잡으러 간다
   grabAt(a, st, end) {
-    for (const r of this.railsFor(st.dir)) { if (r.handles.some(o => o.state === 'move')) continue; const h = r.handles.find(h => h.state === 'park' && h.end === end && h.slot === 0); if (h) { h.state = 'grab'; h.holder = a; a.handle = h; a.rail = r; st.ph = 'hgo'; if (st.called && st.called.h !== h) st.called.h.caller = null; st.called = null; return true; } }
+    for (const r of this.railsFor(st.dir)) { const h = r.handles.find(h => h.state === 'park' && h.end === end && h.slot === 0); if (h) { h.state = 'grab'; h.holder = a; a.handle = h; a.rail = r; st.ph = 'hgo'; if (st.called && st.called.h !== h) st.called.h.caller = null; st.called = null; return true; } }
     return false;
   }
   hwaitSpot(dir, rail, idx) {
@@ -567,19 +606,6 @@ export class Sim {
   }
   handleStep(a, st, dt) { // 손잡이 대기·잡기 단계 (줄에서 비켜서 기다림)
     const P = this.P, S = this.world.stair, end = st.dir === 'up' ? 'bottom' : 'top';
-    if (st.ph === 'hwait') {
-      a.state = 'waiting'; a.waitKind = 'handle'; st.hw += dt;
-      const list = this.hWait[end], idx = list.indexOf(a), rail = this.railsFor(st.dir)[0], sp = this.hwaitSpot(st.dir, rail, idx);
-      this.straight(a, sp.x, sp.z, dt, 0.7 * a.spd * P.walkSpeed);
-      if (idx === 0 && !st.called && P.product.callButton && !this.findHandleSomewhere(st.dir)) { const c = this.findCallable(st.dir, end); if (c) { c.h.state = 'move'; c.h.target = end; c.h.caller = a; st.called = c; this.met.calls++; st.pressT = 0.8; } }
-      if (st.pressT > 0) st.pressT -= dt;
-      if (idx === 0 && this.grabAt(a, st, end)) { list.shift(); this.met.handleWaits.push(st.hw); return; }
-      if (st.hw > P.product.maxWait || (!P.product.callButton && !this.findHandleSomewhere(st.dir))) {
-        list.splice(idx, 1); a.wantHandle = false; this.met.gaveUp++; this.met.handleWaits.push(st.hw); if (st.called) st.called.h.caller = null; st.called = null;
-        st.q.list.unshift(a); st.ph = 'queue';
-      }
-      return;
-    }
     if (st.ph === 'hgo') {
       a.state = 'walking';
       const tx = st.dir === 'up' ? S.x0 - 0.12 : S.xTop + 0.12, tz = a.rail.lane.z;
@@ -588,7 +614,7 @@ export class Sim {
     }
     if (st.ph === 'hgrab') {
       a.state = 'grabbing'; a.waitKind = null; this.face(a, st.dir === 'up' ? Math.PI / 2 : -Math.PI / 2, dt);
-      st.grabT -= dt; if (st.grabT <= 0 && this.laneOK(a.rail.lane, st.dir) && !a.rail.handles.some(o => o.state === 'move')) this.enterStair(a, st, a.rail.lane);
+      st.grabT -= dt; if (st.grabT <= 0 && this.laneOK(a.rail.lane, st.dir)) this.enterStair(a, st, a.rail.lane);
     }
   }
   findHandleSomewhere(dir) { const end = dir === 'up' ? 'bottom' : 'top'; return this.railsFor(dir).some(r => r.handles.some(h => h.state === 'move' && h.target === end)); }
@@ -707,7 +733,7 @@ export class Sim {
       if (a.mode === 'stair') { c.onStair++; if (a.dir === 'up') c.up++; else c.down++; if (a.stairHold) c.holding++; if (a.handle) c.handleNow++; }
       if (a.state === 'waiting') { c.waiting++; if (a.waitKind === 'slide') c.waitSlide++; else if (a.waitKind === 'handle') c.waitHandle++; else c.waitStair++; }
       if (a.state === 'grabbing') { c.waiting++; c.waitHandle++; }
-      if (a.state === 'playing') c.playing++; if (a.state === 'reading') c.reading++; if (a.state === 'idle') c.idle++; if (a.state === 'restroom') c.restroom++;
+      if (a.state === 'playing' || a.state === 'crafting') c.playing++; if (a.state === 'reading') c.reading++; if (a.state === 'idle') c.idle++; if (a.state === 'restroom') c.restroom++;
       if (a.state === 'walking' || a.state === 'spawn' || a.state === 'leaving') c.walking++; if (a.state === 'sliding') c.sliding++;
       if (['eating', 'listening', 'lining'].includes(a.state)) c.event++;
     }
@@ -727,7 +753,7 @@ export class Sim {
     const desc = m.slideDescents + m.stairDescents;
     return { simTime: T, avgStairTime: mean(m.stairTimes), avgStairTimeH: mean(m.stairTimesH), avgStairTimeN: mean(m.stairTimesN), avgWait: mean(m.waits), throughputHour: m.passes.length / T * 3600,
       density: mean(m.densSamples), peakOnStair: Math.max(0, ...m.onStairSamples), upShare: (m.up + m.down) ? m.up / (m.up + m.down) : null,
-      encountersHour: m.encounters / T * 3600, handleUseRate: m.entries ? m.handleUses / m.entries : 0, callsHour: m.calls / T * 3600, gaveUp: m.gaveUp,
+      encountersHour: m.encounters / T * 3600, handleUseRate: m.entries ? m.handleUses / m.entries : 0, callsHour: m.calls / T * 3600, returnsHour: m.returns / T * 3600, gaveUp: m.gaveUp,
       handleWaitAvg: mean(m.handleWaits), zonesPerChild: visits, slideShare: desc ? m.slideDescents / desc : null, passes: m.passes.length,
       events: this.evLog.slice() };
   }

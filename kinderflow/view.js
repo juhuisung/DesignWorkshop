@@ -190,18 +190,23 @@ export class View {
     const S = this.sim.world.stair, ext = HANDLE.endExt + 2 * HANDLE.park + 0.1, pts = [];
     for (let s = -ext; s <= S.run + ext + 1e-6; s += 0.15) pts.push([S.x0 + s, r.z, railY(S, s)]);
     for (let s = -ext + 0.05; s <= S.run + ext; s += 0.9) { const fy = s < 0 ? 0 : s > S.run ? S.N * S.r : S.height(s + 0.01); line3(c, [[S.x0 + s, r.z, fy], [S.x0 + s, r.z, railY(S, s)]], '#bdb6ca', 1.1); }
+    const rz = r.z - r.inward * HANDLE.retOff, ret = pts.map(p => [p[0], rz, p[2] - HANDLE.retDrop]);
+    line3(c, ret, '#a9a1b8', 3); line3(c, ret, '#e9e6ef', 1.6);
     line3(c, pts, '#8f879f', 5.2); line3(c, pts, '#fbfbfd', 3.4); line3(c, pts.map(p => [p[0], p[1], p[2] - 0.02]), 'rgba(140,130,160,.45)', 0.8);
     for (const end of [-ext, S.run + ext]) { const [x, y] = iso(S.x0 + end, r.z, railY(S, end)); c.fillStyle = '#f2c418'; c.strokeStyle = '#b88f00'; c.lineWidth = 0.8; rr(c, x - 4, y - 3, 8, 6, 2); c.fill(); c.stroke(); }
     // 호출 버튼 (레일 양 끝)
     for (const end of ['bottom', 'top']) { const s = end === 'bottom' ? -ext - 0.15 : S.run + ext + 0.15, fy = end === 'bottom' ? 0 : S.N * S.r, [x, y] = iso(S.x0 + s, r.z, fy + 0.85); line3(c, [[S.x0 + s, r.z, fy], [S.x0 + s, r.z, fy + 0.8]], '#9a92ab', 1.4); const pressed = this.sim.rails && r.handles.some(h => h.state === 'move' && h.target === end); c.fillStyle = pressed ? '#f08a24' : '#f2c418'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, pressed ? 3.4 + Math.sin(this.t * 10) * 0.6 : 3, 0, 7); c.fill(); c.stroke(); }
     for (const h of r.handles) {
       const x = S.x0 + h.s, base = railY(S, h.s);
-      if (h.state === 'park') { const d = h.end === 'bottom' ? -1 : 1; line3(c, [[x - 0.17, r.z, base + 0.01], [x + 0.17, r.z, base + 0.01]], '#b88f00', 5); line3(c, [[x - 0.16, r.z, base + 0.02], [x + 0.16, r.z, base + 0.02]], '#f2c418', 3.4); }
+      if (h.state === 'park' || h.state === 'move') {
+        const rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop, y0 = railY(S, h.s - 0.17) - dr, y1 = railY(S, h.s + 0.17) - dr;
+        line3(c, [[x - 0.17, rz, y0 + 0.01], [x + 0.17, rz, y1 + 0.01]], '#b88f00', 5); line3(c, [[x - 0.16, rz, y0 + 0.02], [x + 0.16, rz, y1 + 0.02]], '#f2c418', 3.4);
+        if (h.state === 'move') { const sg = h.target === 'bottom' ? -1 : 1; for (let k = 1; k <= 3; k++) { const ds = 0.12 + k * 0.13, [mx, my] = iso(x - sg * ds, rz, railY(S, h.s - sg * ds) - dr + 0.02); c.fillStyle = `rgba(242,196,24,${0.65 - k * 0.17})`; c.beginPath(); c.arc(mx, my, 1.7, 0, 7); c.fill(); } }
+      }
       else {
         const tip = [x, r.z + r.inward * HANDLE.reach, base];
         line3(c, [[x, r.z, base], tip], '#b88f00', 5.4); line3(c, [[x, r.z, base], tip], '#f2c418', 3.8);
         const [tx, ty] = iso(...tip); c.fillStyle = '#f2c418'; c.beginPath(); c.arc(tx, ty, 2.4, 0, 7); c.fill();
-        if (h.state === 'move') { const sg = h.target === 'bottom' ? -1 : 1; for (let k = 1; k <= 3; k++) { const [mx, my] = iso(x - sg * (0.12 + k * 0.12), r.z, railY(S, h.s - sg * (0.12 + k * 0.12)) + 0.12); c.fillStyle = `rgba(242,196,24,${0.6 - k * 0.15})`; c.beginPath(); c.arc(mx, my, 1.6, 0, 7); c.fill(); } }
       }
     }
   }
@@ -221,7 +226,7 @@ export class View {
   drawPerson(c, a, alpha) {
     const T = a.kind === 'teacher', s = a.size, [gx, gy] = iso(a.x, a.z, a.y), st = a.state;
     const scrDir = Math.sin(a.hd) - Math.cos(a.hd) >= 0 ? 1 : -1;
-    const sit = ['reading', 'idle', 'eating', 'listening', 'sliding'].includes(st) || (st === 'restroom' && a.cur && a.cur.k === 'act' && false);
+    const sit = ['reading', 'crafting', 'idle', 'eating', 'listening', 'sliding'].includes(st) || (st === 'restroom' && a.cur && a.cur.k === 'act' && false);
     const moving = st === 'walking' || st === 'spawn' || st === 'leaving' || st === 'climbing' || st === 'descending' || (a.path && a.cur && a.cur.k === 'act' && a.pi < a.path.length);
     let bob = moving ? Math.abs(Math.sin(a.phase)) * 1.4 : 0;
     if (st === 'playing' && !moving) bob = Math.max(0, Math.sin(this.t * 5 + a.id)) * 2.2;

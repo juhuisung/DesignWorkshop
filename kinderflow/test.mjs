@@ -11,7 +11,8 @@ function run(label, params, T=600, hook){
     maxCap=Math.max(maxCap,sim.onStair.length);
     if(S.nL===1){ const d=new Set(sim.onStair.map(a=>a.dir)); if(d.size>1) oppViol++; }
     for(const a of sim.onStair){ if(prevY.has(a.id)) maxJump=Math.max(maxJump,Math.abs(a.y-prevY.get(a.id))); heightErr=Math.max(heightErr,Math.abs(a.y-S.height(a.s))); }
-    for(const r of sim.rails){ const hs=r.handles.slice().sort((p,q)=>p.s-q.s); for(let i=1;i<hs.length;i++) if(hs[i].s-hs[i-1].s<0.2){ handleViol++; } for(const h of r.handles){ if(h.state==='held'&&(!h.holder||h.holder.handle!==h)) handleViol++; } }
+    for(const r of sim.rails){ for(const trk of [['held','grab'],['move','park']]){ const hs=r.handles.filter(h=>trk.includes(h.state)).sort((p,q)=>p.s-q.s); for(let i=1;i<hs.length;i++) if(hs[i].s-hs[i-1].s<0.2&&!(hs[i].state==='move'&&hs[i-1].state==='move'&&hs[i].target!==hs[i-1].target)){ handleViol++; } } for(const h of r.handles){ if(h.state==='held'&&(!h.holder||h.holder.handle!==h)) handleViol++; } }
+    for(const a of sim.onStair) if(a.kind==='kid'&&sim.railsFor(a.dir).length&&!a.handle) handleViol++;
     for(const a of sim.agents){
       if(![a.x,a.y,a.z].every(Number.isFinite)) nan++;
       if(a.mode==='floor' && !(a.cur&&(a.cur.k==='enter'||a.cur.k==='exit')) && sim.nav[a.f].isB(a.x,a.z)) blockedT+=dt;
@@ -33,7 +34,7 @@ const evHook=(sim,t)=>{ if(Math.abs(t-100)<0.025) sim.startEvent('lunch'); if(Ma
 for(const rs of ['both','outer','inner']) { const {su}=run('B-'+rs,{childCount:30,scenario:'B',product:{railSide:rs}}); ok(su.handleUseRate>0,'handle unused '+rs); }
 run('B-narrow',{childCount:30,stairWidth:1.0,scenario:'B'});
 run('B-3handles',{childCount:40,scenario:'B',product:{handles:3}});
-run('B-nobutton',{childCount:30,scenario:'B',product:{callButton:false}});
+run('B-8handles',{childCount:50,scenario:'B',product:{handles:8},railSide:'outer'});
 run('B-events',{childCount:50,teachers:4,scenario:'B'},620,evHook);
 { const sim=new Sim({childCount:30,teachers:3}); for(let t=0;t<120;t+=0.05) sim.step(0.05); sim.set('childCount',8); sim.set('teachers',1); for(let t=0;t<300;t+=0.05) sim.step(0.05); const st=sim.stats(); console.log('\n[shrink] kids',st.total,'teachers',st.teachers); ok(st.total<=9&&st.teachers===1,'shrink '+st.total+'/'+st.teachers); }
 { const a=new Sim({childCount:20,scenario:'B'}), c=new Sim({childCount:20,scenario:'B'}); for(let t=0;t<200;t+=0.1){a.step(0.1);c.step(0.1);} ok(a.summary().passes===c.summary().passes,'not deterministic'); }
