@@ -188,14 +188,12 @@ tr.grp td{font-weight:700;color:var(--ink);padding-top:10px;text-align:left}
       <div id="prodBox">
         <div class="grid2">
           <div class="row"><label for="pSide">레일 위치</label><select id="pSide"></select></div>
-          <div class="row"><label for="pHandles">레일당 손잡이 <output id="o_pHandles"></output></label><input type="range" id="pHandles" min="1" max="3" step="1"></div>
+          <div class="row"><label for="pHandles">레일당 손잡이 <output id="o_pHandles"></output></label><input type="range" id="pHandles" min="1" max="8" step="1"></div>
         </div>
-        <div class="row"><label for="pUse">손잡이를 쓰려는 아이 <output id="o_pUse"></output></label><input type="range" id="pUse" min="0" max="100" step="5"></div>
-        <div class="row"><label for="pCall">호출 시 손잡이 이동 속도 <output id="o_pCall"></output></label><input type="range" id="pCall" min="0.2" max="2" step="0.1"></div>
-        <div class="row"><label for="pWait">손잡이를 기다리는 최대 시간 <output id="o_pWait"></output></label><input type="range" id="pWait" min="0" max="40" step="1"></div>
-        <div class="row"><label for="pSpeed">손잡이 사용 시 계단 속도 <output id="o_pSpeed"></output></label><input type="range" id="pSpeed" min="0.7" max="1.4" step="0.05"></div>
-        <label class="tg"><input type="checkbox" id="pButton" checked>레일 양 끝 호출 버튼 사용</label>
-        <p class="note">아이는 레일 끝에 접혀 있던 손잡이를 펴서 잡고, 정면을 보며 앞으로 밀면서 오르내립니다. 손잡이가 반대편 끝에 있으면 버튼으로 불러오고, 그동안 줄 옆에서 기다려요. 손잡이 사용 시 속도는 아직 검증 전이라 기본값을 1.0×(효과 없음)으로 두었습니다.</p>
+        <div class="row"><label for="pCall">접힌 손잡이 이동 속도 (귀환·호출) <output id="o_pCall"></output></label><input type="range" id="pCall" min="0.2" max="2" step="0.1"></div>
+        <div class="row"><label for="pUp">손잡이로 오를 때 속도 <output id="o_pUp"></output></label><input type="range" id="pUp" min="0.8" max="1.5" step="0.05"></div>
+        <div class="row"><label for="pDown">손잡이로 내려갈 때 속도 <output id="o_pDown"></output></label><input type="range" id="pDown" min="0.8" max="1.5" step="0.05"></div>
+        <p class="note">레일이 있는 쪽 레인을 쓰는 아이는 반드시 손잡이를 잡고 이동합니다. 펼친 손잡이는 아이와 함께 주 레일을 따라 오르내리고, 다 쓴 손잡이는 접혀서 벽 쪽 귀환 트랙을 따라 원래 자리로 스스로 돌아가요. 두 트랙의 위치가 달라서 서로 막지 않습니다. 내 쪽에 손잡이가 없으면 줄 맨 앞 아이가 호출 버튼을 누르고 줄 전체가 기다려요.</p>
       </div>
       <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:12px">
         <select id="cmpDur" style="width:auto"><option value="300">5분</option><option value="600" selected>10분</option><option value="1200">20분</option></select>
@@ -214,12 +212,6 @@ tr.grp td{font-weight:700;color:var(--ink);padding-top:10px;text-align:left}
       <p class="note">폭과 단 높이를 바꾸면 공간을 다시 짓고 처음부터 시작합니다.</p>
     </div>
     <div class="card">
-      <h2>활동 분포</h2>
-      <div class="stack" id="distBar"></div>
-      <div id="distRows"></div>
-      <p class="note">다음 놀이를 고를 때 쓰는 확률입니다. 화장실은 분포와 별개로, 아이마다 몇 분에 한 번씩 갑니다(2층).</p>
-    </div>
-    <div class="card">
       <h2>유저 저니</h2>
       <div id="who"><p class="note" style="margin:0">지도에서 아이를 누르면 지나온 길이 노란 선(상행)과 보라 선(하행)으로 표시되고, 방문 순서와 구역별 머문 시간이 나옵니다.</p></div>
     </div>
@@ -234,20 +226,24 @@ tr.grp td{font-weight:700;color:var(--ink);padding-top:10px;text-align:left}
 //  · 계단 전체 길이를 따라 레일이 깔리고, 손잡이(지름 32mm, 길이 300~400mm)가 레일에서 계단 안쪽으로 뻗어 나온다.
 //  · 아이는 정면을 보고 손잡이를 앞으로 밀면서 오르내린다. 높이는 계단 코에서 700mm.
 //  · 쓰지 않을 때 손잡이는 벽 쪽으로 접혀 레일 끝에 보관된다.
-//  · 손잡이가 반대편 끝에 있으면, 레일 양 끝의 버튼을 눌러 손잡이를 내 쪽으로 불러온다.
+//  · 손잡이가 반대편 끝에 있으면, 레일 양 끝의 버튼을 눌러 손잡이를 내 쪽으로 불러온다 (접힌 채로 이동).
+//  · 손잡이를 잡지 못한 아이는 계단에 오르지 않고 줄에서 손잡이가 올 때까지 기다린다.
 // 시뮬레이션 엔진(sim.js)은 아래 값과 buildRails()가 돌려주는 구조만 사용합니다.
-// 아직 확인되지 않은 효과(손잡이를 쓰면 더 빨라지는지 등)는 'speedFactor'로 따로 두었고 기본값은 1.0(효과 가정 없음)입니다.
 
 const PRODUCT_DEFAULTS = {
   railSide: 'both',    // 레일 위치
-  handles: 1,          // 레일 하나당 손잡이 개수 (1~3)
-  useProb: 70,         // 손잡이를 쓰려는 아이의 비율, %
-  callButton: true,    // 양 끝 호출 버튼 사용 여부
-  callSpeed: 0.8,      // 호출 시 손잡이가 레일을 따라 움직이는 속도, m/s
+  handles: 1,          // 레일 하나당 손잡이 개수 (1~8)
+  callSpeed: 0.8,      // 호출 시 손잡이가 접힌 채로 레일을 따라 움직이는 속도, m/s
   grabTime: 1.0,       // 손잡이를 펴고 잡는 데 걸리는 시간, 초
-  maxWait: 15,         // 손잡이를 기다리는 최대 시간, 초 (넘으면 손잡이 없이 이동)
-  speedFactor: 1.0     // 손잡이를 밀며 이동할 때 계단 속도 배율 (검증 전이므로 기본 1.0)
+  speedUp: 1.15,       // 손잡이를 밀며 오를 때 계단 속도 배율 (일반 계단 대비, 약간 빨라짐)
+  speedDown: 1.0       // 손잡이를 밀며 내려갈 때 계단 속도 배율
 };
+// 이용 규칙: 레일이 있는 쪽 레인을 쓰는 아이는 반드시 손잡이를 잡고 이동한다.
+// 손잡이가 내 쪽 끝에 없으면 줄 맨 앞에서 호출 버튼을 누르고, 손잡이가 올 때까지 줄 전체가 기다린다.
+// 손잡이는 두 가지 위치(트랙)를 쓴다.
+//  · 펼친 손잡이: 아이와 함께 주 레일을 따라 오르내린다.
+//  · 접힌 손잡이: 벽 쪽 귀환 트랙에 붙어 보관되고, 다 쓴 뒤에는 접힌 채로 원래 자리(출발 끝)로 스스로 돌아간다.
+//    귀환 트랙은 주 레일과 위치가 달라서, 돌아가는 손잡이와 아이가 밀고 있는 손잡이가 서로 막지 않는다.
 
 const RAIL_SIDES = {
   both: '양쪽 레일 (상행·하행 각각)',
@@ -255,7 +251,7 @@ const RAIL_SIDES = {
   inner: '한 줄 · 안쪽 (하행 레인 옆)'
 };
 
-const HANDLE = { height: 0.7, reach: 0.36, lead: 0.32, gap: 0.45, park: 0.42, endExt: 0.28 };
+const HANDLE = { height: 0.7, reach: 0.36, lead: 0.32, gap: 0.45, park: 0.42, parkLen: 1.7, endExt: 0.28, retOff: 0.09, retDrop: 0.13 };
 
 // 레일과 손잡이 초기 상태를 만듭니다.
 function buildRails(stair, spec) {
@@ -269,10 +265,10 @@ function buildRails(stair, spec) {
   if (spec.railSide !== 'outer') rails.push(mk('inner'));
   let id = 0;
   for (const r of rails) {
-    const n = Math.max(1, Math.min(3, spec.handles | 0));
+    const n = Math.max(1, Math.min(8, spec.handles | 0));
     for (let i = 0; i < n; i++) {
       const end = r.dirs.length === 2 ? (i % 2 ? 'top' : 'bottom') : (r.dirs[0] === 'up' ? 'bottom' : 'top');
-      r.handles.push({ id: id++, end, state: 'park', s: end === 'bottom' ? -1 : stair.run + 1, holder: null, caller: null, target: null, travel: 0 });
+      r.handles.push({ id: id++, end, home: end, state: 'park', s: end === 'bottom' ? -1 : stair.run + 1, holder: null, caller: null, target: null, travel: 0 });
     }
     restack(r, stair);
   }
@@ -282,13 +278,16 @@ function buildRails(stair, spec) {
 // 끝에 접혀 있는 손잡이들의 위치를 정리합니다 (계단에 가까운 순서대로 0번 자리).
 // 움직이는 손잡이가 끝에 다가오면 접힌 손잡이들은 바깥쪽으로 밀려납니다.
 function restack(r, stair) {
-  const act = r.handles.filter(h => h.state !== 'park');
+  // 거의 도착한 귀환 손잡이는 바로 접힌 자리로 넣어, 같은 끝에 새로 놓인 손잡이와 겹치지 않게 함
+  for (const h of r.handles) if (h.state === 'move' && Math.abs(endS(stair, h.target) - h.s) < HANDLE.gap) { h.state = 'park'; h.end = h.target; h.target = null; }
+  const act = r.handles.filter(h => h.state === 'grab');
   for (const end of ['bottom', 'top']) {
     const ps = r.handles.filter(h => h.state === 'park' && h.end === end)
       .sort((a, b) => end === 'bottom' ? b.s - a.s : a.s - b.s);
     let edge = end === 'bottom' ? -HANDLE.endExt : stair.run + HANDLE.endExt;
     for (const h of act) { if (end === 'bottom' && h.s < 1.2) edge = Math.min(edge, h.s - HANDLE.gap); if (end === 'top' && h.s > stair.run - 1.2) edge = Math.max(edge, h.s + HANDLE.gap); }
-    ps.forEach((h, k) => { h.s = end === 'bottom' ? edge - k * HANDLE.park : edge + k * HANDLE.park; h.slot = k; });
+    const sp = ps.length > 1 ? Math.min(HANDLE.park, HANDLE.parkLen / (ps.length - 1)) : HANDLE.park; // 많으면 간격을 좁혀 보관 구간 길이를 제한
+    ps.forEach((h, k) => { h.s = end === 'bottom' ? edge - k * sp : edge + k * sp; h.slot = k; });
   }
 }
 function endS(stair, end) { return end === 'bottom' ? -HANDLE.endExt : stair.run + HANDLE.endExt; }
@@ -320,14 +319,14 @@ const CONFIG = {
   teacherStair: 1.5,                          // 선생님은 어린이보다 계단을 빨리 이동
   slideTime: 2.4,
   actDur: { toy: [10, 28], read: [16, 40], rest: [8, 20], slideStay: [2, 4], wc: [6, 12] },
-  needEvery: [200, 520],                      // 화장실에 가고 싶어지는 간격 (시뮬레이션 초)
+  needEvery: [420, 900],                      // 화장실에 가고 싶어지는 간격 (시뮬레이션 초)
   entrance: { x: 1.6, zIn: 10.2, zOut: 11.7 },
   slide: { x: 13.7, zTop: 5.0, zEnd: 9.0, land: { x: 13.7, z: 9.5 } }
 };
 
 const DEFAULTS = {
   childCount: 24, teachers: 2, walkSpeed: 1.0, spawnRate: 20, simSpeed: 1,
-  dist: { stair: 35, slide: 15, read: 15, toy: 20, rest: 15 },
+  dist: { stair: 30, slide: 15, read: 15, toy: 25, rest: 15 }, // stair = 다른 층 공간으로 옮겨 갈 의향(%), 나머지 = 활동 선호도
   stairWidth: 1.6, riser: 0.15, stairCap: 14,
   scenario: 'A', product: { ...PRODUCT_DEFAULTS }, seed: 20261130
 };
@@ -335,7 +334,7 @@ const DEFAULTS = {
 const STATES = {
   spawn: '등장', walking: '이동', waiting: '대기', climbing: '계단 오르기', descending: '계단 내려가기',
   playing: '놀이', reading: '독서', sliding: '미끄럼틀', idle: '휴식', restroom: '화장실', leaving: '귀가',
-  grabbing: '손잡이 잡는 중', eating: '점심 먹기', listening: '이야기 듣기', lining: '하원 줄서기', supervising: '아이들 돌보기'
+  grabbing: '손잡이 잡는 중', crafting: '만들기 활동', eating: '점심 먹기', listening: '이야기 듣기', lining: '하원 줄서기', supervising: '아이들 돌보기'
 };
 
 const EVENTS = {
@@ -343,6 +342,18 @@ const EVENTS = {
   story: { name: '이야기 시간', zone: 'read', act: 'listen', hold: 20, note: '모두 2층 독서 공간으로' },
   home: { name: '하원 준비', zone: 'entrance', act: 'line', hold: 12, note: '모두 1층 출입구 앞으로' }
 };
+
+// 공간별로 아이가 하는 일. dur = 머무는 시간(초), energy = 1분당 기운 변화(+는 회복, −는 소모).
+const ACTIVITIES = {
+  toy1:  { act: 'toy',   pref: 'toy',   dur: [70, 180],  energy: -0.12, doing: ['자동차 놀이', '역할 놀이', '인형 놀이', '소꿉놀이'] },
+  dine:  { act: 'craft', pref: 'craft', dur: [90, 210],  energy: -0.02, doing: ['그림 그리기', '점토 만들기', '색종이 접기', '스티커 붙이기'] },
+  rest1: { act: 'rest',  pref: 'rest',  dur: [40, 100],  energy: 0.35,  doing: ['쿠션에 기대 쉬기', '친구와 이야기하기', '물 마시기'] },
+  read:  { act: 'read',  pref: 'read',  dur: [80, 200],  energy: 0.10,  doing: ['그림책 보기', '책 고르기', '친구와 같이 책 보기'] },
+  block: { act: 'toy',   pref: 'block', dur: [90, 200],  energy: -0.08, doing: ['블록 쌓기', '기찻길 만들기', '성 만들기'] },
+  rest2: { act: 'rest',  pref: 'rest',  dur: [40, 100],  energy: 0.35,  doing: ['창밖 구경하기', '누워서 쉬기', '친구와 이야기하기'] },
+  slide: { act: 'toy',   pref: 'slide', dur: [3, 8],     energy: 0,     doing: ['미끄럼틀 타기'] }
+};
+const PREF_KEYS = ['toy', 'craft', 'block', 'read', 'rest', 'slide'];
 
 const NAMES = ['지우', '서윤', '하준', '도윤', '서아', '하윤', '이준', '시우', '지호', '지안', '은우', '수아', '유준', '아린', '예준', '하린', '주원', '지아', '서진', '윤서', '건우', '채아', '우진', '소율', '선우', '나은', '연우', '다온', '로아', '이안', '시아', '민준', '서준', '하람', '리아', '도하', '예린', '태오', '유나', '승우', '지율', '한결', '라온', '새봄', '초아', '다인', '수호', '윤우', '가온', '해솔'];
 const TNAMES = ['김 선생님', '이 선생님', '박 선생님', '최 선생님', '정 선생님'];
@@ -515,7 +526,7 @@ class Sim {
     this.flow = { dir: null, start: 0, yieldTo: null };
     this.ev = null; this.evLog = [];
     this.met = { waits: [], stairTimes: [], stairTimesH: [], stairTimesN: [], passes: [], up: 0, down: 0, encounters: 0, encKeys: new Set(), entries: 0,
-      handleTries: 0, handleUses: 0, calls: 0, gaveUp: 0, handleWaits: [], handleTravel: 0, densSamples: [], slideDescents: 0, stairDescents: 0, onStairSamples: [] };
+      handleTries: 0, handleUses: 0, calls: 0, returns: 0, gaveUp: 0, handleWaits: [], handleTravel: 0, densSamples: [], slideDescents: 0, stairDescents: 0, onStairSamples: [] };
     this.history = [];
     this.namePool = NAMES.slice();
     this.spots = this.makeSpots();
@@ -547,19 +558,23 @@ class Sim {
       f: 0, x: 0, z: 0, y: 0, hd: Math.PI, mode: 'floor', state: 'spawn', plan: [], cur: null, path: null, pi: 0,
       journey: [], trail: [], trT: 0, up: 0, down: 0, slides: 0, dwell: {}, leader: null, follower: null, destZone: null, crowd: 1, avoiding: false,
       phase: this.rng() * 6, alpha: 1, leaving: false, gone: false, delay: 0, s: 0, lane: null, dir: null, ghost: 0,
-      need: this.rand(...CONFIG.needEvery), handle: null, rail: null, wantHandle: false };
+      need: this.rand(...CONFIG.needEvery), handle: null, rail: null, wantHandle: false,
+      pref: T ? null : this.makePrefs(), energy: this.rand(0.6, 1), recent: [], resume: null, doing: '' };
+  }
+  makePrefs() { // 아이마다 다른 성격: 좋아하는 활동 하나는 특히 더 좋아함
+    const p = {}; for (const k of PREF_KEYS) p[k] = this.rand(0.4, 1.6);
+    p[PREF_KEYS[Math.floor(this.rng() * PREF_KEYS.length)]] *= 2.2; return p;
   }
   spawn(scatter) {
     const a = this.newAgent('kid');
     if (!scatter && this.rng() < 0.3) { const c = this.agents.filter(b => b.kind === 'kid' && !b.leader && !b.follower && !b.leaving && b.mode === 'floor'); if (c.length) { const L = c[Math.floor(this.rng() * c.length)]; a.leader = L; L.follower = a; } }
     if (scatter) {
       a.need = this.rand(30, CONFIG.needEvery[1]);
-      const zs = this.world.zones.filter(z => ['toy', 'read', 'rest'].includes(z.kind));
-      const z = zs[Math.floor(this.rng() * zs.length)], p = this.randIn(z);
+      const zs = this.world.zones.filter(z => ACTIVITIES[z.id] && z.id !== 'slide');
+      const z = zs[Math.floor(this.rng() * zs.length)], p = this.spotIn(z), A = ACTIVITIES[z.id];
       a.f = z.f; a.x = p.x; a.z = p.z; a.y = z.f * CONFIG.FH; a.hd = this.rng() * 6.28;
-      const act = z.kind === 'read' ? 'read' : z.kind === 'rest' ? 'rest' : 'toy';
       a.destZone = z.id; a.journey.push({ zone: 'entrance', t0: this.time, t1: this.time });
-      this.startStep(a, { k: 'act', zone: z.id, act, dur: this.rand(2, CONFIG.actDur[act][1]) });
+      this.startStep(a, { k: 'act', zone: z.id, act: A.act, dur: this.rand(5, A.dur[1]) });
     } else this.enterDoor(a);
     this.agents.push(a); return a;
   }
@@ -580,27 +595,44 @@ class Sim {
     if (this.ev && !a.evJoined) return this.joinEvent(a);
     if (a.need <= 0) return this.planZone(a, this.zone('wc'), 'wc');
     if (a.leader && (a.leader.gone || a.leader.leaving)) { a.leader.follower = null; a.leader = null; }
-    if (a.leader && a.leader.destZone && !['slide', 'wc', 'entrance'].includes(a.leader.destZone)) {
-      const z = this.zone(a.leader.destZone); return this.planZone(a, z, z.kind === 'read' ? 'read' : z.kind === 'rest' ? 'rest' : 'toy', true);
+    if (a.leader && a.leader.destZone && ACTIVITIES[a.leader.destZone] && a.leader.destZone !== 'slide') {
+      const z = this.zone(a.leader.destZone); return this.planZone(a, z, ACTIVITIES[z.id] ? ACTIVITIES[z.id].act : 'toy', true);
     }
-    const d = this.P.dist, keys = ['stair', 'slide', 'read', 'toy', 'rest'], tot = keys.reduce((s, k) => s + Math.max(0, d[k]), 0) || 1;
-    let r = this.rng() * tot, cat = 'toy';
-    for (const k of keys) { if (r < Math.max(0, d[k])) { cat = k; break; } r -= Math.max(0, d[k]); }
-    const zs = this.world.zones;
-    if (cat === 'slide') return this.planSlide(a);
-    if (cat === 'read') return this.planZone(a, this.zone('read'), 'read');
-    if (cat === 'stair') { const c = zs.filter(z => z.f !== a.f && ['toy', 'read', 'rest'].includes(z.kind)), z = c[Math.floor(this.rng() * c.length)]; return this.planZone(a, z, z.kind === 'read' ? 'read' : z.kind === 'rest' ? 'rest' : 'toy'); }
-    const c = zs.filter(z => z.f === a.f && z.kind === cat && z.id !== a.lastZone), pool = c.length ? c : zs.filter(z => z.kind === cat);
-    return this.planZone(a, pool[Math.floor(this.rng() * pool.length)], cat);
+    // 화장실 다녀온 뒤에는 하던 놀이로 돌아가는 경우가 많음
+    if (a.resume && this.rng() < 0.7) { const r = a.resume; a.resume = null; const z = this.zone(r.zone); return this.planZone(a, z, ACTIVITIES[z.id].act, false, null, r.left); }
+    a.resume = null;
+    // 성격 × 기운 × 새로움 × 붐빔 × 층 이동 부담으로 다음 할 일을 고름
+    const d = this.P.dist, cross = Math.max(0.02, d.stair / 100), base = { toy: d.toy, craft: d.toy * 0.8, block: d.toy * 0.8, read: d.read, rest: d.rest, slide: d.slide };
+    const E = a.energy, cand = [];
+    for (const z of this.world.zones) {
+      const A = ACTIVITIES[z.id]; if (!A) continue;
+      let w = Math.max(0, base[A.pref]) / 20 * a.pref[A.pref];
+      if (A.pref === 'rest') w *= 0.15 + 3 * (1 - E) * (1 - E);
+      else if (A.pref === 'slide' || A.pref === 'toy') w *= 0.3 + E;
+      else if (A.pref === 'read') w *= 0.6 + 0.8 * (1 - E);
+      const ri = a.recent.indexOf(z.id); if (ri === 0) w *= 0.08; else if (ri === 1) w *= 0.35; else if (ri === 2) w *= 0.7;
+      if (z.id !== 'slide') w *= Math.max(0.05, 1 - (this.zc ? this.zc[z.id] || 0 : 0) / z.cap);
+      const startF = z.id === 'slide' ? 1 : z.f;
+      if (startF !== a.f) w *= cross;
+      if (w > 0) cand.push([z, w]);
+    }
+    let tot = cand.reduce((t, c) => t + c[1], 0), r = this.rng() * tot, pick = cand[0] ? cand[0][0] : this.zone('toy1');
+    for (const [z, w] of cand) { if (r < w) { pick = z; break; } r -= w; }
+    if (pick.id === 'slide') return this.planSlide(a);
+    return this.planZone(a, pick, ACTIVITIES[pick.id].act);
   }
-  planZone(a, z, act, follow = false, spot = null) {
+  spotIn(z) { // 만들기 활동은 식탁 의자에, 나머지는 공간 안 빈 곳에
+    if (z.id === 'dine') { const free = this.world.seats.filter(p => !this.agents.some(b => b.cur && b.cur.k === 'act' && Math.hypot(b.x - p.x, b.z - p.z) < 0.3)); if (free.length) { const p = free[Math.floor(this.rng() * free.length)]; return { x: p.x, z: p.z }; } }
+    return this.randIn(z);
+  }
+  planZone(a, z, act, follow = false, spot = null, dur = null) {
     a.destZone = z.id;
     if (z.f !== a.f) a.plan.push({ k: 'stair', dir: z.f > a.f ? 'up' : 'down' });
-    const p = spot || this.randIn(z);
+    const p = spot || (a.kind === 'kid' ? this.spotIn(z) : this.randIn(z)), A = ACTIVITIES[z.id];
     a.plan.push({ k: 'goto', f: z.f, x: p.x, z: p.z });
-    a.plan.push({ k: 'act', zone: z.id, act, dur: act === 'event' ? 1e9 : act === 'sup' ? this.rand(6, 12) : this.rand(...CONFIG.actDur[act]), follow });
+    a.plan.push({ k: 'act', zone: z.id, act, dur: dur != null ? dur : act === 'event' ? 1e9 : act === 'sup' ? this.rand(6, 12) : A && act === A.act ? this.rand(...A.dur) : this.rand(...CONFIG.actDur[act]), follow });
   }
-  planSlide(a) { a.destZone = 'slide'; if (a.f === 0) a.plan.push({ k: 'stair', dir: 'up' }); a.plan.push({ k: 'slide' }); a.plan.push({ k: 'act', zone: 'slide', act: 'toy', dur: this.rand(...CONFIG.actDur.slideStay) }); }
+  planSlide(a) { a.destZone = 'slide'; a.energy = Math.max(0, a.energy - 0.08); if (a.f === 0) a.plan.push({ k: 'stair', dir: 'up' }); a.plan.push({ k: 'slide' }); a.plan.push({ k: 'act', zone: 'slide', act: 'toy', dur: this.rand(...CONFIG.actDur.slideStay) }); }
   planLeave(a) { a.destZone = 'entrance'; if (a.f === 1) a.plan.push({ k: 'stair', dir: 'down' }); a.plan.push({ k: 'goto', f: 0, x: CONFIG.entrance.x + this.rand(-0.3, 0.3), z: CONFIG.entrance.zIn }); a.plan.push({ k: 'exit' }); }
   planTeacher(a) {
     if (a.leaving) return this.planLeave(a);
@@ -660,17 +692,21 @@ class Sim {
     else if (st.k === 'act') {
       st.t = st.dur; st.mt = this.rand(1, 4); st.home = { x: a.x, z: a.z };
       const ev = this.ev;
-      a.state = st.act === 'read' ? 'reading' : st.act === 'rest' ? 'idle' : st.act === 'wc' ? 'restroom' : st.act === 'sup' ? 'supervising'
+      a.state = st.act === 'craft' ? 'crafting' : st.act === 'read' ? 'reading' : st.act === 'rest' ? 'idle' : st.act === 'wc' ? 'restroom' : st.act === 'sup' ? 'supervising'
         : st.act === 'event' ? ({ eat: 'eating', listen: 'listening', line: 'lining' })[EVENTS[ev ? ev.type : 'home'].act] : 'playing';
       if (st.act === 'event' && ev && !a.evArr) { a.evArr = true; ev.arrived++; }
       if (st.act === 'event' && ev) { const c = this.spots[ev.type + 'Center']; a.hd = Math.atan2(c.x - a.x, c.z - a.z); }
-      if (a.kind === 'kid') { a.journey.push({ zone: st.act === 'event' ? 'ev:' + (ev ? ev.type : '') : st.zone, t0: this.time, t1: null }); a.lastZone = st.zone; }
+      if (a.kind === 'kid') { a.journey.push({ zone: st.act === 'event' ? 'ev:' + (ev ? ev.type : '') : st.zone, t0: this.time, t1: null }); a.lastZone = st.zone;
+        const A = ACTIVITIES[st.zone]; a.doing = st.act === 'wc' ? '화장실 다녀오기' : A && st.act === A.act ? A.doing[Math.floor(this.rng() * A.doing.length)] : '';
+        if (A && st.act === A.act && a.recent[0] !== st.zone) { a.recent.unshift(st.zone); a.recent.length = Math.min(a.recent.length, 3); } }
     }
     else if (st.k === 'stair') { st.q = st.dir === 'up' ? this.qUp : this.qDown; st.ph = 'approach'; st.retarget = 0; a.state = a.leaving ? 'leaving' : 'walking'; st.hd = false; this.retargetQueue(a, st); }
     else if (st.k === 'slide') { st.ph = 'approach'; st.retarget = 0; a.state = 'walking'; this.retargetSlide(a, st); }
     else if (st.k === 'exit') { a.state = 'leaving'; st.tx = a.x; st.tz = CONFIG.entrance.zOut + 0.3; }
   }
-  closeJourney(a) { const st = a.cur; if (st && st.k === 'act') { if (st.act === 'wc') a.need = this.rand(...CONFIG.needEvery); const j = a.journey[a.journey.length - 1]; if (j && j.t1 === null) { j.t1 = this.time; a.dwell[j.zone] = (a.dwell[j.zone] || 0) + (j.t1 - j.t0); } } }
+  closeJourney(a) { const st = a.cur; if (st && st.k === 'act') { if (st.act === 'wc') a.need = this.rand(...CONFIG.needEvery);
+      const A = ACTIVITIES[st.zone]; if (a.kind === 'kid' && A && st.act === A.act) { a.energy = Math.min(1, Math.max(0, a.energy + A.energy * (st.dur - Math.max(0, st.t)) / 60)); if (a.need <= 0 && st.t > 15) a.resume = { zone: st.zone, left: st.t }; }
+      a.doing = ''; const j = a.journey[a.journey.length - 1]; if (j && j.t1 === null) { j.t1 = this.time; a.dwell[j.zone] = (a.dwell[j.zone] || 0) + (j.t1 - j.t0); } } }
   endStep(a) { this.closeJourney(a); a.cur = null; if (a.pendingEvent && this.ev) { a.pendingEvent = false; this.joinEvent(a); if (a.cur || a.plan.length) return; } if (a.plan.length) this.startStep(a, a.plan.shift()); else if (!a.gone) this.chooseNext(a); }
   endStepSilently(a) { this.closeJourney(a); a.cur = null; a.plan = []; }
   setPath(a, x, z) { const p = this.nav[a.f].path(a.x, a.z, x, z); a.path = p && p.length ? p : [{ x, z }]; a.pi = 0; a.stuck = 0; }
@@ -709,12 +745,13 @@ class Sim {
     for (const r of this.railsFor(dir)) for (const h of r.handles) {
       if (h.state !== 'park' || h.end === end || h.slot !== 0) continue;
       const lo = Math.min(h.s, target), hi = Math.max(h.s, target);
-      if (r.handles.some(o => o !== h && (o.state === 'held' || o.state === 'grab' || o.state === 'move') && o.s > lo && o.s < hi)) continue;
+      if (r.handles.some(o => o !== h && o.state === 'move' && o.target !== end && o.s > lo && o.s < hi)) continue;
       const d = Math.abs(h.s - target); if (d < bd) { bd = d; best = { r, h }; }
     }
     return best;
   }
   releaseHandle(a) { const h = a.handle; if (!h) return; h.state = 'park'; h.holder = null; h.end = h.s < this.world.stair.run / 2 ? 'bottom' : 'top'; h.s = endS(this.world.stair, h.end) + (h.end === 'bottom' ? 0.001 : -0.001); restack(a.rail, this.world.stair); a.handle = null; a.rail = null; }
+  atEnd(o, end, tgt) { return (o.state === 'park' && o.end === end) || (o.state === 'grab' && Math.abs(o.s - tgt) < 0.6); }
   railTick(dt) {
     const S = this.world.stair, P = this.P.product;
     for (const r of this.rails) {
@@ -723,7 +760,7 @@ class Sim {
         if (h.state === 'held') { const a = h.holder; if (!a || a.gone) { h.state = 'park'; h.holder = null; h.end = h.s < S.run / 2 ? 'bottom' : 'top'; changed = true; continue; } h.s = a.s + HANDLE.lead * (a.dir === 'up' ? 1 : -1); }
         else if (h.state === 'move') {
           const tgt = endS(S, h.target), sg = Math.sign(tgt - h.s); let ns = h.s + sg * P.callSpeed * dt, arrived = sg === 0 || (sg > 0 ? ns >= tgt : ns <= tgt);
-          for (const o of r.handles) { if (o === h) continue; if (sg > 0 && o.s > h.s && ns > o.s - HANDLE.gap) { if (o.state === 'park' && o.end === h.target) arrived = true; else ns = o.s - HANDLE.gap; } if (sg < 0 && o.s < h.s && ns < o.s + HANDLE.gap) { if (o.state === 'park' && o.end === h.target) arrived = true; else ns = o.s + HANDLE.gap; } }
+          for (const o of r.handles) { if (o === h || o.state === 'held' || (o.state === 'grab' && !this.atEnd(o, h.target, tgt))) continue; if (sg > 0 && o.s > h.s && ns > o.s - HANDLE.gap) { if (this.atEnd(o, h.target, tgt)) arrived = true; else ns = o.s - HANDLE.gap; } if (sg < 0 && o.s < h.s && ns < o.s + HANDLE.gap) { if (this.atEnd(o, h.target, tgt)) arrived = true; else ns = o.s + HANDLE.gap; } }
           if (arrived) { h.state = 'park'; h.end = h.target; h.target = null; this.met.handleTravel += Math.abs(tgt - h.s); h.s = tgt + (h.end === 'bottom' ? 0.001 : -0.001); changed = true; }
           else { this.met.handleTravel += Math.abs(ns - h.s); h.s = ns; }
         }
@@ -764,7 +801,7 @@ class Sim {
     const up = a.dir === 'up';
     a.mode = 'floor'; a.f = up ? 1 : 0; a.y = up ? CONFIG.FH : 0;
     const tt = this.time - a.stairT0, withH = !!a.handle;
-    if (a.handle) { const h = a.handle; h.state = 'park'; h.holder = null; h.end = up ? 'top' : 'bottom'; h.s = endS(S, h.end) + (up ? -0.001 : 0.001); restack(a.rail, S); a.handle = null; a.rail = null; }
+    if (a.handle) { const h = a.handle, arr = up ? 'top' : 'bottom'; h.holder = null; if (h.home && h.home !== arr) { h.state = 'move'; h.target = h.home; h.caller = null; this.met.returns++; } else { h.state = 'park'; h.end = arr; h.s = endS(S, arr) + (up ? -0.001 : 0.001); } restack(a.rail, S); a.handle = null; a.rail = null; }
     if (a.kind === 'kid') {
       this.met.stairTimes.push(tt); (withH ? this.met.stairTimesH : this.met.stairTimesN).push(tt); this.met.passes.push(this.time);
       if (withH) this.met.handleUses++;
@@ -783,7 +820,7 @@ class Sim {
     const laneW = S.w / S.nL, rf = Math.sqrt(0.15 / S.r);
     for (const a of this.onStair.slice()) {
       const sign = a.dir === 'up' ? 1 : -1;
-      let v = a.spd * P.walkSpeed * CONFIG.stairSpeed[a.dir] * rf * (laneW < 0.75 ? 0.85 : 1) * (a.kind === 'teacher' ? CONFIG.teacherStair : 1) * (a.handle ? P.product.speedFactor : 1);
+      let v = a.spd * P.walkSpeed * CONFIG.stairSpeed[a.dir] * rf * (laneW < 0.75 ? 0.85 : 1) * (a.kind === 'teacher' ? CONFIG.teacherStair : 1) * (a.handle ? (a.dir === 'up' ? P.product.speedUp : P.product.speedDown) : 1);
       let lg = 99;
       for (const b of this.onStair) { if (b === a || b.lane !== a.lane || b.dir !== a.dir) continue; const g = (b.s - a.s) * sign; if (g > 0 && g < lg) lg = g; }
       a.stairHold = false;
@@ -841,27 +878,28 @@ class Sim {
       if (this.walk(a, dt) || Math.hypot(a.x - st.tx, a.z - st.tz) < 0.45) { st.q.list.push(a); st.qJoin = this.time; st.ph = 'queue'; }
       return;
     }
-    if (st.ph === 'hwait' || st.ph === 'hgo' || st.ph === 'hgrab') return this.handleStep(a, st, dt);
+    if (st.ph === 'hgo' || st.ph === 'hgrab') return this.handleStep(a, st, dt);
     if (st.ph !== 'queue') return;
     a.state = 'waiting'; a.waitKind = 'stair';
     const i = st.q.list.indexOf(a), t = st.q.slot(i);
     this.straight(a, t.x, t.z, dt, 0.7 * a.spd * P.walkSpeed);
     if (i !== 0 || Math.hypot(a.x - t.x, a.z - t.z) > 0.25) return;
     this.face(a, st.dir === 'up' ? Math.PI / 2 : -Math.PI / 2, dt);
-    // 손잡이를 쓸지 결정 (줄 맨 앞에서 한 번)
-    if (!st.hd) { st.hd = true; st.hw = 0; a.wantHandle = a.kind === 'kid' && this.railsFor(st.dir).length > 0 && this.rng() < P.product.useProb / 100; if (a.wantHandle) this.met.handleTries++; }
-    if (a.wantHandle) {
+    // 레일이 있는 쪽이면 손잡이를 반드시 잡고 이동한다. 손잡이가 없으면 줄 맨 앞에서 기다린다.
+    if (!st.hd) { st.hd = true; st.hw = 0; a.wantHandle = a.kind === 'kid' && this.railsFor(st.dir).length > 0; if (a.wantHandle) this.met.handleTries++; }
+    if (a.wantHandle && !a.handle) {
       const end = st.dir === 'up' ? 'bottom' : 'top';
-      st.q.remove(a);
-      if (!this.hWait[end].length && this.grabAt(a, st, end)) { this.met.handleWaits.push(0); return; }
-      this.hWait[end].push(a); st.ph = 'hwait'; st.hw = 0; st.called = null; return;
+      if (this.grabAt(a, st, end)) { st.q.remove(a); this.met.handleWaits.push(st.hw); return; }
+      st.hw += dt; a.waitKind = 'handle';
+      if (!st.called && !this.findHandleSomewhere(st.dir)) { const c = this.findCallable(st.dir, end); if (c) { c.h.state = 'move'; c.h.target = end; c.h.caller = a; st.called = c; this.met.calls++; } }
+      return;
     }
     const lane = this.stairLaneFor(st.dir);
     if (lane) this.enterStair(a, st, lane);
   }
   // 손잡이가 내 쪽 끝에 접혀 있으면 잡으러 간다
   grabAt(a, st, end) {
-    for (const r of this.railsFor(st.dir)) { if (r.handles.some(o => o.state === 'move')) continue; const h = r.handles.find(h => h.state === 'park' && h.end === end && h.slot === 0); if (h) { h.state = 'grab'; h.holder = a; a.handle = h; a.rail = r; st.ph = 'hgo'; if (st.called && st.called.h !== h) st.called.h.caller = null; st.called = null; return true; } }
+    for (const r of this.railsFor(st.dir)) { const h = r.handles.find(h => h.state === 'park' && h.end === end && h.slot === 0); if (h) { h.state = 'grab'; h.holder = a; a.handle = h; a.rail = r; st.ph = 'hgo'; if (st.called && st.called.h !== h) st.called.h.caller = null; st.called = null; return true; } }
     return false;
   }
   hwaitSpot(dir, rail, idx) {
@@ -873,19 +911,6 @@ class Sim {
   }
   handleStep(a, st, dt) { // 손잡이 대기·잡기 단계 (줄에서 비켜서 기다림)
     const P = this.P, S = this.world.stair, end = st.dir === 'up' ? 'bottom' : 'top';
-    if (st.ph === 'hwait') {
-      a.state = 'waiting'; a.waitKind = 'handle'; st.hw += dt;
-      const list = this.hWait[end], idx = list.indexOf(a), rail = this.railsFor(st.dir)[0], sp = this.hwaitSpot(st.dir, rail, idx);
-      this.straight(a, sp.x, sp.z, dt, 0.7 * a.spd * P.walkSpeed);
-      if (idx === 0 && !st.called && P.product.callButton && !this.findHandleSomewhere(st.dir)) { const c = this.findCallable(st.dir, end); if (c) { c.h.state = 'move'; c.h.target = end; c.h.caller = a; st.called = c; this.met.calls++; st.pressT = 0.8; } }
-      if (st.pressT > 0) st.pressT -= dt;
-      if (idx === 0 && this.grabAt(a, st, end)) { list.shift(); this.met.handleWaits.push(st.hw); return; }
-      if (st.hw > P.product.maxWait || (!P.product.callButton && !this.findHandleSomewhere(st.dir))) {
-        list.splice(idx, 1); a.wantHandle = false; this.met.gaveUp++; this.met.handleWaits.push(st.hw); if (st.called) st.called.h.caller = null; st.called = null;
-        st.q.list.unshift(a); st.ph = 'queue';
-      }
-      return;
-    }
     if (st.ph === 'hgo') {
       a.state = 'walking';
       const tx = st.dir === 'up' ? S.x0 - 0.12 : S.xTop + 0.12, tz = a.rail.lane.z;
@@ -894,7 +919,7 @@ class Sim {
     }
     if (st.ph === 'hgrab') {
       a.state = 'grabbing'; a.waitKind = null; this.face(a, st.dir === 'up' ? Math.PI / 2 : -Math.PI / 2, dt);
-      st.grabT -= dt; if (st.grabT <= 0 && this.laneOK(a.rail.lane, st.dir) && !a.rail.handles.some(o => o.state === 'move')) this.enterStair(a, st, a.rail.lane);
+      st.grabT -= dt; if (st.grabT <= 0 && this.laneOK(a.rail.lane, st.dir)) this.enterStair(a, st, a.rail.lane);
     }
   }
   findHandleSomewhere(dir) { const end = dir === 'up' ? 'bottom' : 'top'; return this.railsFor(dir).some(r => r.handles.some(h => h.state === 'move' && h.target === end)); }
@@ -1013,7 +1038,7 @@ class Sim {
       if (a.mode === 'stair') { c.onStair++; if (a.dir === 'up') c.up++; else c.down++; if (a.stairHold) c.holding++; if (a.handle) c.handleNow++; }
       if (a.state === 'waiting') { c.waiting++; if (a.waitKind === 'slide') c.waitSlide++; else if (a.waitKind === 'handle') c.waitHandle++; else c.waitStair++; }
       if (a.state === 'grabbing') { c.waiting++; c.waitHandle++; }
-      if (a.state === 'playing') c.playing++; if (a.state === 'reading') c.reading++; if (a.state === 'idle') c.idle++; if (a.state === 'restroom') c.restroom++;
+      if (a.state === 'playing' || a.state === 'crafting') c.playing++; if (a.state === 'reading') c.reading++; if (a.state === 'idle') c.idle++; if (a.state === 'restroom') c.restroom++;
       if (a.state === 'walking' || a.state === 'spawn' || a.state === 'leaving') c.walking++; if (a.state === 'sliding') c.sliding++;
       if (['eating', 'listening', 'lining'].includes(a.state)) c.event++;
     }
@@ -1033,7 +1058,7 @@ class Sim {
     const desc = m.slideDescents + m.stairDescents;
     return { simTime: T, avgStairTime: mean(m.stairTimes), avgStairTimeH: mean(m.stairTimesH), avgStairTimeN: mean(m.stairTimesN), avgWait: mean(m.waits), throughputHour: m.passes.length / T * 3600,
       density: mean(m.densSamples), peakOnStair: Math.max(0, ...m.onStairSamples), upShare: (m.up + m.down) ? m.up / (m.up + m.down) : null,
-      encountersHour: m.encounters / T * 3600, handleUseRate: m.entries ? m.handleUses / m.entries : 0, callsHour: m.calls / T * 3600, gaveUp: m.gaveUp,
+      encountersHour: m.encounters / T * 3600, handleUseRate: m.entries ? m.handleUses / m.entries : 0, callsHour: m.calls / T * 3600, returnsHour: m.returns / T * 3600, gaveUp: m.gaveUp,
       handleWaitAvg: mean(m.handleWaits), zonesPerChild: visits, slideShare: desc ? m.slideDescents / desc : null, passes: m.passes.length,
       events: this.evLog.slice() };
   }
@@ -1249,18 +1274,23 @@ class View {
     const S = this.sim.world.stair, ext = HANDLE.endExt + 2 * HANDLE.park + 0.1, pts = [];
     for (let s = -ext; s <= S.run + ext + 1e-6; s += 0.15) pts.push([S.x0 + s, r.z, railY(S, s)]);
     for (let s = -ext + 0.05; s <= S.run + ext; s += 0.9) { const fy = s < 0 ? 0 : s > S.run ? S.N * S.r : S.height(s + 0.01); line3(c, [[S.x0 + s, r.z, fy], [S.x0 + s, r.z, railY(S, s)]], '#bdb6ca', 1.1); }
+    const rz = r.z - r.inward * HANDLE.retOff, ret = pts.map(p => [p[0], rz, p[2] - HANDLE.retDrop]);
+    line3(c, ret, '#a9a1b8', 3); line3(c, ret, '#e9e6ef', 1.6);
     line3(c, pts, '#8f879f', 5.2); line3(c, pts, '#fbfbfd', 3.4); line3(c, pts.map(p => [p[0], p[1], p[2] - 0.02]), 'rgba(140,130,160,.45)', 0.8);
     for (const end of [-ext, S.run + ext]) { const [x, y] = iso(S.x0 + end, r.z, railY(S, end)); c.fillStyle = '#f2c418'; c.strokeStyle = '#b88f00'; c.lineWidth = 0.8; rr(c, x - 4, y - 3, 8, 6, 2); c.fill(); c.stroke(); }
     // 호출 버튼 (레일 양 끝)
     for (const end of ['bottom', 'top']) { const s = end === 'bottom' ? -ext - 0.15 : S.run + ext + 0.15, fy = end === 'bottom' ? 0 : S.N * S.r, [x, y] = iso(S.x0 + s, r.z, fy + 0.85); line3(c, [[S.x0 + s, r.z, fy], [S.x0 + s, r.z, fy + 0.8]], '#9a92ab', 1.4); const pressed = this.sim.rails && r.handles.some(h => h.state === 'move' && h.target === end); c.fillStyle = pressed ? '#f08a24' : '#f2c418'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, pressed ? 3.4 + Math.sin(this.t * 10) * 0.6 : 3, 0, 7); c.fill(); c.stroke(); }
     for (const h of r.handles) {
       const x = S.x0 + h.s, base = railY(S, h.s);
-      if (h.state === 'park') { const d = h.end === 'bottom' ? -1 : 1; line3(c, [[x - 0.17, r.z, base + 0.01], [x + 0.17, r.z, base + 0.01]], '#b88f00', 5); line3(c, [[x - 0.16, r.z, base + 0.02], [x + 0.16, r.z, base + 0.02]], '#f2c418', 3.4); }
+      if (h.state === 'park' || h.state === 'move') {
+        const rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop, y0 = railY(S, h.s - 0.17) - dr, y1 = railY(S, h.s + 0.17) - dr;
+        line3(c, [[x - 0.17, rz, y0 + 0.01], [x + 0.17, rz, y1 + 0.01]], '#b88f00', 5); line3(c, [[x - 0.16, rz, y0 + 0.02], [x + 0.16, rz, y1 + 0.02]], '#f2c418', 3.4);
+        if (h.state === 'move') { const sg = h.target === 'bottom' ? -1 : 1; for (let k = 1; k <= 3; k++) { const ds = 0.12 + k * 0.13, [mx, my] = iso(x - sg * ds, rz, railY(S, h.s - sg * ds) - dr + 0.02); c.fillStyle = `rgba(242,196,24,${0.65 - k * 0.17})`; c.beginPath(); c.arc(mx, my, 1.7, 0, 7); c.fill(); } }
+      }
       else {
         const tip = [x, r.z + r.inward * HANDLE.reach, base];
         line3(c, [[x, r.z, base], tip], '#b88f00', 5.4); line3(c, [[x, r.z, base], tip], '#f2c418', 3.8);
         const [tx, ty] = iso(...tip); c.fillStyle = '#f2c418'; c.beginPath(); c.arc(tx, ty, 2.4, 0, 7); c.fill();
-        if (h.state === 'move') { const sg = h.target === 'bottom' ? -1 : 1; for (let k = 1; k <= 3; k++) { const [mx, my] = iso(x - sg * (0.12 + k * 0.12), r.z, railY(S, h.s - sg * (0.12 + k * 0.12)) + 0.12); c.fillStyle = `rgba(242,196,24,${0.6 - k * 0.15})`; c.beginPath(); c.arc(mx, my, 1.6, 0, 7); c.fill(); } }
       }
     }
   }
@@ -1280,7 +1310,7 @@ class View {
   drawPerson(c, a, alpha) {
     const T = a.kind === 'teacher', s = a.size, [gx, gy] = iso(a.x, a.z, a.y), st = a.state;
     const scrDir = Math.sin(a.hd) - Math.cos(a.hd) >= 0 ? 1 : -1;
-    const sit = ['reading', 'idle', 'eating', 'listening', 'sliding'].includes(st) || (st === 'restroom' && a.cur && a.cur.k === 'act' && false);
+    const sit = ['reading', 'crafting', 'idle', 'eating', 'listening', 'sliding'].includes(st) || (st === 'restroom' && a.cur && a.cur.k === 'act' && false);
     const moving = st === 'walking' || st === 'spawn' || st === 'leaving' || st === 'climbing' || st === 'descending' || (a.path && a.cur && a.cur.k === 'act' && a.pi < a.path.length);
     let bob = moving ? Math.abs(Math.sin(a.phase)) * 1.4 : 0;
     if (st === 'playing' && !moving) bob = Math.max(0, Math.sin(this.t * 5 + a.id)) * 2.2;
@@ -1428,10 +1458,9 @@ const SL = {
   riser: { get: () => sim.P.riser, set: v => setParam('riser', +v), fmt: v => Math.round(v * 1000) / 10 + ' cm', lazy: true },
   stairCap: { get: () => sim.P.stairCap, set: v => setParam('stairCap', v | 0), fmt: v => v + '명' },
   pHandles: { get: () => sim.P.product.handles, set: v => setParam('product', { handles: v | 0 }), fmt: v => v + '개', lazy: true },
-  pUse: { get: () => sim.P.product.useProb, set: v => setParam('product', { useProb: +v }), fmt: v => v + '%' },
   pCall: { get: () => sim.P.product.callSpeed, set: v => setParam('product', { callSpeed: +v }), fmt: v => (+v).toFixed(1) + ' m/s' },
-  pWait: { get: () => sim.P.product.maxWait, set: v => setParam('product', { maxWait: +v }), fmt: v => v + '초' },
-  pSpeed: { get: () => sim.P.product.speedFactor, set: v => setParam('product', { speedFactor: +v }), fmt: v => (+v).toFixed(2) + '×' }
+  pUp: { get: () => sim.P.product.speedUp, set: v => setParam('product', { speedUp: +v }), fmt: v => (+v).toFixed(2) + '×' },
+  pDown: { get: () => sim.P.product.speedDown, set: v => setParam('product', { speedDown: +v }), fmt: v => (+v).toFixed(2) + '×' }
 };
 const paint = el => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
 for (const id in SL) {
@@ -1447,18 +1476,10 @@ function stairInfo(w, r) {
 }
 stairInfo();
 
-/* ---------------- 활동 분포 */
-const DIST = [['stair', '계단 이용 (다른 층으로)', '#d8a400'], ['slide', '미끄럼틀', '#f08a24'], ['read', '독서', '#7f72b0'], ['toy', '장난감·블록 놀이', '#e8d27a'], ['rest', '휴식', '#c9c2d6']];
-$('distRows').innerHTML = DIST.map(([k, n]) => `<div class="row"><label for="d_${k}">${n} <output id="od_${k}"></output></label><input type="range" id="d_${k}" min="0" max="100" step="1"></div>`).join('');
-function paintDist() { const d = sim.P.dist, tot = DIST.reduce((s, [k]) => s + d[k], 0) || 1; $('distBar').innerHTML = DIST.map(([k, , c]) => `<i style="width:${d[k] / tot * 100}%;background:${c}"></i>`).join(''); for (const [k] of DIST) $('od_' + k).textContent = Math.round(d[k] / tot * 100) + '%'; }
-for (const [k, , c] of DIST) { const el = $('d_' + k); el.value = sim.P.dist[k]; el.style.setProperty('--c', c); paint(el); el.addEventListener('input', () => { paint(el); setParam('dist', { [k]: +el.value }); paintDist(); }); }
-paintDist();
-
 /* ---------------- 제품·시나리오 */
 $('pSide').innerHTML = Object.entries(RAIL_SIDES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 $('pSide').value = sim.P.product.railSide;
 $('pSide').addEventListener('change', e => setParam('product', { railSide: e.target.value }));
-$('pButton').addEventListener('change', e => setParam('product', { callButton: e.target.checked }));
 function paintScen() { const B = sim.P.scenario === 'B'; $('cScen').textContent = B ? 'B · 손잡이 레일' : 'A · 일반 계단'; $('cScenChip').classList.toggle('live', B); $('prodBox').style.opacity = B ? 1 : 0.55; }
 paintScen();
 
@@ -1522,9 +1543,9 @@ $('stats').innerHTML = CARDS.map(([k, n, , u, c]) => `<div class="st ${c}"><smal
 function paintStats() {
   for (const [k, , f] of CARDS) { const v = String(f(stats)); const el = $('sv_' + k); if (el.textContent !== v) el.textContent = v; }
   $('su_handle').textContent = sim.rails.length ? '회' : '';
-  $('sl_waiting').textContent = `대기 (계단 ${stats.waitStair}·손잡이 ${stats.waitHandle})`;
+  $('sl_waiting').textContent = sim.rails.length ? `대기 (손잡이 기다림 ${stats.waitHandle})` : '대기 중';
   $('sl_dens').textContent = '계단 혼잡 · ' + (stats.density < 0.15 ? '낮음' : stats.density < 0.35 ? '보통' : stats.density < 0.6 ? '높음' : '매우 높음');
-  $('sl_handle').textContent = sim.rails.length ? `손잡이 (호출 ${stats.calls}·포기 ${stats.gaveUp})` : '손잡이 (시나리오 B)';
+  $('sl_handle').textContent = sim.rails.length ? `손잡이 사용 (호출 ${stats.calls}회)` : '손잡이 (시나리오 B)';
   const t = 9 * 60 + Math.floor(sim.time) % 600, hh = Math.floor(t / 60), mm = t % 60;
   $('cClock').textContent = (hh < 12 ? '오전 ' : '오후 ') + ((hh - 1) % 12 + 1) + ':' + String(mm).padStart(2, '0');
   $('cKids').textContent = stats.total + '명'; $('cTeach').textContent = stats.teachers + '명';
@@ -1553,7 +1574,7 @@ function renderWho() {
 function updWho() {
   const a = sim.agents.find(b => b.id === view.selected); if (!a) { if (view.selected != null) { view.selected = null; renderWho(); } return; } if (!$('wName')) return;
   const z = sim.inZone(a);
-  $('wState').textContent = STATES[a.state] + (a.handle ? ' · 손잡이 사용' : '') + (z ? ' · ' + z.name : a.mode === 'stair' ? ' · 계단 위' : '');
+  $('wState').textContent = STATES[a.state] + (a.doing ? ' · ' + a.doing : '') + (a.handle ? ' · 손잡이 사용' : '') + (z ? ' · ' + z.name : a.mode === 'stair' ? ' · 계단 위' : '');
   if (a.kind === 'teacher') return;
   $('wUp').textContent = a.up + '회'; $('wDown').textContent = a.down + '회'; $('wSlide').textContent = a.slides + '회';
   const jr = $('wJr'); jr.innerHTML = '';
@@ -1582,7 +1603,7 @@ $('cmpRun').addEventListener('click', async () => {
     ['계단'], ['평균 계단 이동 시간 (초)', s => s.avgStairTime, 'f1'], ['평균 계단 대기 시간 (초)', s => s.avgWait, 'f1'], ['시간당 계단 통과 인원', s => s.throughputHour, 'f0'],
     ['계단 주변 혼잡도 (명/m²)', s => s.density, 'f2'], ['최대 동시 계단 인원', s => s.peakOnStair, 'f0'], ['상행 비율', s => s.upShare, 'pc'], ['계단 마주침 (회/시간)', s => s.encountersHour, 'f0'],
     ['손잡이 레일'], ['손잡이 이용률 (계단 진입 대비)', s => s.handleUseRate, 'pc'], ['손잡이로 이동한 시간 (초)', s => s.avgStairTimeH, 'f1'], ['손잡이 없이 이동한 시간 (초)', s => s.avgStairTimeN, 'f1'],
-    ['손잡이 호출 (회/시간)', s => s.callsHour, 'f0'], ['손잡이 평균 대기 (초)', s => s.handleWaitAvg, 'f1'], ['기다리다 포기', s => s.gaveUp, 'f0'],
+    ['손잡이 호출 (회/시간)', s => s.callsHour, 'f0'], ['손잡이 자동 귀환 (회/시간)', s => s.returnsHour, 'f0'], ['줄 맨 앞에서 손잡이 기다린 시간 (초)', s => s.handleWaitAvg, 'f1'],
     ['동선'], ...(script.length ? [['이야기 시간 모이는 데 (초)', s => evT(s, 'story'), 'f0'], ['점심시간 모이는 데 (초)', s => evT(s, 'lunch'), 'f0']] : []),
     ['어린이 1명당 방문 구역 수', s => s.zonesPerChild, 'f1'], ['내려갈 때 미끄럼틀 비율', s => s.slideShare, 'pc']
   ];
@@ -1596,7 +1617,7 @@ window.KinderFlow = {
   SetTeacherCount: n => { $('teachers').value = n; $('teachers').dispatchEvent(new Event('input')); },
   SetWalkingSpeed: v => { $('walkSpeed').value = v; $('walkSpeed').dispatchEvent(new Event('input')); },
   SetSpawnRate: v => { $('spawnRate').value = v; $('spawnRate').dispatchEvent(new Event('input')); },
-  SetActivityDistribution: d => { for (const k in d) { const el = $('d_' + k); if (el) { el.value = d[k]; el.dispatchEvent(new Event('input')); } } },
+  SetActivityDistribution: d => setParam('dist', d),
   SetSimulationSpeed: v => setSpeed(+v), PlaySimulation: () => setSpeed(lastSpeed), PauseSimulation: () => setSpeed(0),
   ResetSimulation: () => { sim.reset(); afterReset(); },
   SetFloorView: f => { view.setFloor(f); press('floorSeg', 'f', f); },
@@ -1614,7 +1635,7 @@ function loop(now) {
   statsAcc += dt; if (statsAcc > 0.25) { statsAcc = 0; stats = sim.stats(); view.stats = stats; paintStats(); updWho(); }
   view.frame(dt, speed ? dt * speed : 0);
   const tip = $('tip'), a = hoverId != null && sim.agents.find(b => b.id === hoverId);
-  if (a) { const p = view.screenOf(a.id); if (p) { tip.classList.add('on'); tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.textContent = `${a.name} · ${STATES[a.state]}${a.handle ? ' · 손잡이' : ''}`; } } else tip.classList.remove('on');
+  if (a) { const p = view.screenOf(a.id); if (p) { tip.classList.add('on'); tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.textContent = `${a.name} · ${a.doing || STATES[a.state]}${a.handle ? ' · 손잡이' : ''}`; } } else tip.classList.remove('on');
   requestAnimationFrame(loop);
 }
 view.stats = stats; paintStats();
