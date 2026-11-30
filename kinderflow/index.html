@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KINDER FLOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and calm: a design-research tool that feels like a toy
+   IDEA an axonometric architecture diagram of a kindergarten whose little figures walk, climb and wait
+   PICTURE the 2-storey isometric cutaway with the stair and push-handle rail at its centre
+   COLOUR lavender-grey terrazzo, white objects, signal yellow for the product and up-flow, violet for down-flow
+   TYPE IBM Plex Sans KR 700 + 400
+   LAYOUT laptop: map (sticky, wide) + 360px control column, live figures under the map; phone: title, map, controls */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3f6,#151419);--ink:light-dark(#1d1c22,#ecebf0);--mute:light-dark(#6b6776,#a6a2b1);--panel:light-dark(#ffffff,#201e26);--line:light-dark(#e3e0e8,#34313c);--soft:light-dark(#f4f3f7,#2a2731);--stage:light-dark(#ebe8ef,#24222b);--y:#f2c418;--mus:#d8a400;--vi:#7f72b0;--or:#f08a24}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding:22px max(2.5vw,16px) 14px}
+h1{font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+h1 i{display:inline-block;width:.42em;height:.42em;background:var(--y);border-radius:3px;margin-right:.3em;vertical-align:.12em}
+.sub{margin:8px 0 0;color:var(--mute);font-size:15px;max-width:66ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;transition:background .25s,border-color .25s}
+.chip b{font-variant-numeric:tabular-nums;font-weight:700}
+.chip.live{border-color:var(--y)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:0 max(2.5vw,16px) 28px;align-items:start}
+.left{display:grid;gap:12px;align-content:start;position:sticky;top:12px}
+.stage{position:relative;background:var(--stage);border-radius:16px;overflow:hidden;height:min(calc(100vh - 300px),720px);min-height:440px}
+.stage canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
+.stage canvas.drag{cursor:grabbing}
+.ov{position:absolute;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ov.tl{left:12px;top:12px}.ov.tr{right:12px;top:12px}.ov.bl{left:12px;bottom:12px}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--soft);padding:3px;border-radius:12px}
+.stage .seg{background:rgba(255,255,255,.92)}
+.seg button{border:0;background:transparent;border-radius:9px;min-height:34px;padding:0 12px;font-weight:500;font-size:14px;cursor:pointer;transition:background .2s,color .2s;color:#1d1c22}
+.panel .seg button{color:var(--ink)}
+.seg button[aria-pressed=true]{background:#1d1c22;color:#fff}
+.vb{min-height:40px;min-width:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.94);color:#1d1c22;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s,color .2s,transform .15s}
+.vb:hover{transform:translateY(-1px)}
+.vb[aria-pressed=true]{background:#1d1c22;color:#fff}
+.legend{background:rgba(255,255,255,.94);border-radius:10px;padding:6px 12px;font-size:13px;color:#4d4958;display:flex;gap:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.banner{position:absolute;left:50%;top:60px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;background:#1d1c22;color:#fff;border-radius:14px;padding:10px 16px;min-width:260px;max-width:calc(100% - 24px);font-size:14px}
+.banner.on{opacity:1;transform:translate(-50%,0)}
+.banner b{color:var(--y)}
+.banner .bar{height:4px;background:rgba(255,255,255,.18);border-radius:2px;margin-top:8px;overflow:hidden}
+.banner .bar i{display:block;height:100%;background:var(--y);width:0;transition:width .4s}
+.tip{position:absolute;pointer-events:none;background:#1d1c22;color:#fff;font-size:13px;padding:5px 10px;border-radius:8px;transform:translate(-50%,calc(-100% - 6px));white-space:nowrap;opacity:0;transition:opacity .15s;z-index:3}
+.tip.on{opacity:1}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px 10px}
+.st small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{display:block;font-size:22px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st b em{font-style:normal;font-size:13px;font-weight:500;color:var(--mute);margin-left:3px}
+.st.up{box-shadow:inset 0 -3px 0 var(--y)}.st.down{box-shadow:inset 0 -3px 0 var(--vi)}
+.st.key{background:#1d1c22;border-color:#1d1c22;color:#fff}.st.key small,.st.key b em{color:#c4bfcf}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center}
+.chart h3{margin:0;font-size:14px;font-weight:700}
+.chart .lg{font-size:13px;color:var(--mute);display:flex;gap:12px}
+.chart .lg i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:3px}
+.chart svg{grid-column:1/-1;width:100%;height:70px;display:block}
+.panel{display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px}
+.card h2{font-size:16px;margin:0 0 12px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font-weight:400;font-size:13px;color:var(--mute)}
+.row{display:grid;gap:2px;margin-bottom:8px}
+.row label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.row output{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;cursor:pointer;--p:50%;--c:var(--y)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--line) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:2px solid #1d1c22;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #1d1c22}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;padding:6px 10px;transition:background .2s,border-color .2s,color .2s,transform .15s}
+.btn:hover{border-color:var(--mute);transform:translateY(-1px)}
+.btn.pri{background:var(--y);border-color:var(--y);color:#1d1c22}
+.btn[aria-pressed=true]{background:#1d1c22;border-color:#1d1c22;color:#fff}
+.btn.full{grid-column:1/-1}
+.btn:disabled{opacity:.6;cursor:progress}
+.evs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.evs .btn{display:grid;gap:0;text-align:left;padding:8px 10px}
+.evs .btn small{font-size:12px;color:inherit;opacity:.7;font-weight:400}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:2px 0 10px}
+.stack i{display:block;height:100%;transition:width .3s}
+select{width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--panel)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.info{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute);margin-top:4px}
+.info b{color:var(--ink)}
+.tg{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:#1d1c22;margin:0}
+.prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.prog i{display:block;height:100%;width:0;background:#1d1c22;transition:width .2s}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:12px;color:var(--mute);font-weight:500}
+td.d{color:var(--mute)}
+tr.grp td{font-weight:700;color:var(--ink);padding-top:10px;text-align:left}
+.who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.who .av{width:44px;height:44px;border-radius:50%;background:var(--y);display:grid;place-items:center;font-weight:700;color:#1d1c22}
+.who b{font-size:16px}
+.who p{margin:0;font-size:14px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.facts div{background:var(--soft);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mute)}
+.facts b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.jr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:10px;font-size:13px}
+.jr span{background:var(--soft);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.jr span.up{background:#fbefb8;color:#1d1c22}.jr span.down{background:#e6e1f3;color:#1d1c22}.jr span.sl{background:#fde2c8;color:#1d1c22}.jr span.ev{background:#1d1c22;color:#fff}
+.jr em{font-style:normal;color:var(--mute)}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}.left{position:static}.stage{height:min(64vh,620px)}.panel{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}}
+@media(max-width:600px){.ov.tr{top:auto;bottom:12px}.ov.tr #tStair{display:none}.stage{height:440px;min-height:0;border-radius:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.evs{grid-template-columns:1fr}.ov.bl{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1><i></i>KINDER FLOW</h1>
+    <p class="sub">어린이집 2층 공간에서 아이들이 계단을 오르내리고, 기다리고, 손잡이 레일을 쓰는 모습을 시뮬레이션합니다. 값을 바꾸면 동선이 바로 달라져요.</p>
+  </div>
+  <div class="chips">
+    <span class="chip">시각 <b id="cClock">오전 9:00</b></span>
+    <span class="chip">어린이 <b id="cKids">0명</b></span>
+    <span class="chip">선생님 <b id="cTeach">0명</b></span>
+    <span class="chip" id="cScenChip">시나리오 <b id="cScen">A · 일반 계단</b></span>
+  </div>
+</header>
+<main class="app">
+  <section class="left">
+    <div class="stage" id="stage">
+      <div class="ov tl">
+        <div class="seg" id="floorSeg"><button data-f="1F" aria-pressed="false">1층</button><button data-f="2F" aria-pressed="false">2층</button><button data-f="both" aria-pressed="true">전체</button></div>
+        <button class="vb" id="tJourney" aria-pressed="false">이동 경로</button>
+        <button class="vb" id="tHeat" aria-pressed="false">히트맵</button>
+      </div>
+      <div class="ov tr">
+        <button class="vb" id="tStair">계단 확대</button>
+        <button class="vb" id="zin" aria-label="확대">+</button>
+        <button class="vb" id="zout" aria-label="축소">−</button>
+        <button class="vb" id="zfit">맞춤</button>
+      </div>
+      <div class="ov bl"><div class="legend"><span><i style="background:#e2a400"></i>계단 상행</span><span><i style="background:#7f72b0"></i>계단 하행</span><span><i style="background:#f08a24"></i>미끄럼틀</span><span><i style="background:#f2c418;height:6px;width:10px;border-radius:3px"></i>손잡이</span></div></div>
+      <div class="banner" id="banner"><div id="bText"></div><div class="bar"><i id="bBar"></i></div></div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="chart">
+      <h3>최근 5분: 계단 위 인원과 계단 대기 인원</h3>
+      <div class="lg"><span><i style="background:#d8a400"></i>계단 위</span><span><i style="background:#7f72b0"></i>대기</span></div>
+      <svg id="spark" preserveAspectRatio="none"></svg>
+    </div>
+  </section>
+  <aside class="panel">
+    <div class="card">
+      <h2>시뮬레이션 조절 <small>스페이스: 일시정지</small></h2>
+      <div class="row"><label for="childCount">어린이 수 <output id="o_childCount"></output></label><input type="range" id="childCount" min="1" max="50" step="1"></div>
+      <div class="row"><label for="teachers">선생님 수 <output id="o_teachers"></output></label><input type="range" id="teachers" min="0" max="5" step="1"></div>
+      <div class="row"><label for="walkSpeed">이동 속도 <output id="o_walkSpeed"></output></label><input type="range" id="walkSpeed" min="0.5" max="1.5" step="0.05"></div>
+      <div class="row"><label for="spawnRate">등장 빈도 <output id="o_spawnRate"></output></label><input type="range" id="spawnRate" min="4" max="60" step="1"></div>
+      <div class="row" style="margin-bottom:2px"><label>시뮬레이션 배속</label>
+        <div class="seg" id="speedSeg"><button data-s="0" aria-pressed="false">정지</button><button data-s="0.5" aria-pressed="false">0.5×</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button><button data-s="4" aria-pressed="false">4×</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>이벤트</h2>
+      <div class="evs">
+        <button class="btn" id="ev_lunch" aria-pressed="false">점심시간<small>1층 식사 공간</small></button>
+        <button class="btn" id="ev_story" aria-pressed="false">이야기 시간<small>2층 독서 공간</small></button>
+        <button class="btn" id="ev_home" aria-pressed="false">하원 준비<small>1층 출입구 앞</small></button>
+      </div>
+      <p class="note">모든 아이가 한곳으로 모이면서 계단에 몰리는 상황을 만듭니다. 다 모이면 잠시 머문 뒤 자유 놀이로 돌아가고, 다 모이는 데 걸린 시간을 기록해요. 같은 버튼을 다시 누르면 끝납니다.</p>
+      <div id="evLog"></div>
+    </div>
+    <div class="card">
+      <h2>시나리오 <small>같은 조건으로 비교</small></h2>
+      <div class="seg" id="scenSeg" style="display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px"><button data-sc="A" aria-pressed="true">A · 일반 계단</button><button data-sc="B" aria-pressed="false">B · 손잡이 레일</button></div>
+      <div id="prodBox">
+        <div class="grid2">
+          <div class="row"><label for="pSide">레일 위치</label><select id="pSide"></select></div>
+          <div class="row"><label for="pHandles">레일당 손잡이 <output id="o_pHandles"></output></label><input type="range" id="pHandles" min="1" max="3" step="1"></div>
+        </div>
+        <div class="row"><label for="pUse">손잡이를 쓰려는 아이 <output id="o_pUse"></output></label><input type="range" id="pUse" min="0" max="100" step="5"></div>
+        <div class="row"><label for="pCall">호출 시 손잡이 이동 속도 <output id="o_pCall"></output></label><input type="range" id="pCall" min="0.2" max="2" step="0.1"></div>
+        <div class="row"><label for="pWait">손잡이를 기다리는 최대 시간 <output id="o_pWait"></output></label><input type="range" id="pWait" min="0" max="40" step="1"></div>
+        <div class="row"><label for="pSpeed">손잡이 사용 시 계단 속도 <output id="o_pSpeed"></output></label><input type="range" id="pSpeed" min="0.7" max="1.4" step="0.05"></div>
+        <label class="tg"><input type="checkbox" id="pButton" checked>레일 양 끝 호출 버튼 사용</label>
+        <p class="note">아이는 레일 끝에 접혀 있던 손잡이를 펴서 잡고, 정면을 보며 앞으로 밀면서 오르내립니다. 손잡이가 반대편 끝에 있으면 버튼으로 불러오고, 그동안 줄 옆에서 기다려요. 손잡이 사용 시 속도는 아직 검증 전이라 기본값을 1.0×(효과 없음)으로 두었습니다.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:12px">
+        <select id="cmpDur" style="width:auto"><option value="300">5분</option><option value="600" selected>10분</option><option value="1200">20분</option></select>
+        <button class="btn pri" id="cmpRun">A/B 비교 실행</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="cmpEv" checked>비교 중에 이야기 시간·점심시간 포함</label>
+      <div class="prog" id="cmpProg"><i></i></div>
+      <div id="cmpOut"></div>
+    </div>
+    <div class="card">
+      <h2>계단</h2>
+      <div class="row"><label for="stairWidth">계단 폭 <output id="o_stairWidth"></output></label><input type="range" id="stairWidth" min="1" max="2.4" step="0.1"></div>
+      <div class="row"><label for="riser">단 높이 <output id="o_riser"></output></label><input type="range" id="riser" min="0.13" max="0.18" step="0.005"></div>
+      <div class="row"><label for="stairCap">계단 동시 이용 제한 <output id="o_stairCap"></output></label><input type="range" id="stairCap" min="2" max="24" step="1"></div>
+      <div class="info" id="stairInfo"></div>
+      <p class="note">폭과 단 높이를 바꾸면 공간을 다시 짓고 처음부터 시작합니다.</p>
+    </div>
+    <div class="card">
+      <h2>활동 분포</h2>
+      <div class="stack" id="distBar"></div>
+      <div id="distRows"></div>
+      <p class="note">다음 놀이를 고를 때 쓰는 확률입니다. 화장실은 분포와 별개로, 아이마다 몇 분에 한 번씩 갑니다(2층).</p>
+    </div>
+    <div class="card">
+      <h2>유저 저니</h2>
+      <div id="who"><p class="note" style="margin:0">지도에서 아이를 누르면 지나온 길이 노란 선(상행)과 보라 선(하행)으로 표시되고, 방문 순서와 구역별 머문 시간이 나옵니다.</p></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><p class="note" style="margin:0">공간 배치와 행동 규칙은 예시 값입니다.</p><button class="btn" id="reset">처음부터</button></div>
+  </aside>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
