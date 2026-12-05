@@ -1,5 +1,6 @@
 // KINDER FLOW — 2D 아이소메트릭 뷰어 (Canvas). 시뮬레이션 상태(sim)를 읽어서 그리기만 합니다.
 import { HANDLE, railY } from './product.js';
+import { SAFETY } from './safety.js';
 
 const HW = 32, HH = 16, TZ = 30;
 export const iso = (x, z, y = 0) => [(x - z) * HW, (x + z) * HH - y * TZ];
@@ -30,9 +31,9 @@ export class View {
     this.stage = stage; this.sim = sim;
     this.cv = document.createElement('canvas'); stage.prepend(this.cv); this.ctx = this.cv.getContext('2d');
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.cam = { s: 1, x: 0, y: 0 }; this.tcam = { s: 1, x: 0, y: 0 }; this.zoom = 1; this.pan = { x: 0, y: 0 };
+    this.inset = { l: 0, r: 0, t: 0, b: 0 }; this.cam = { s: 1, x: 0, y: 0 }; this.tcam = { s: 1, x: 0, y: 0 }; this.zoom = 1; this.pan = { x: 0, y: 0 };
     this.floorView = 'both'; this.al = { f1: 1, f2: 1, slab: 0.62 };
-    this.journey = false; this.heatOn = false; this.labelsOn = true; this.selected = null; this.hover = null; this.t = 0;
+    this.journey = false; this.heatOn = false; this.safeOn = true; this.labelsOn = true; this.selected = null; this.hover = null; this.t = 0;
     this.L1 = document.createElement('canvas'); this.L2 = document.createElement('canvas');
     this.build();
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(stage); this.resize(true);
@@ -47,10 +48,14 @@ export class View {
   }
   fit(snap) {
     const bx0 = -380, bx1 = 520, by0 = -200, by1 = 460;
-    const s = Math.min(this.cw / (bx1 - bx0), this.ch / (by1 - by0)) * 0.96 * this.zoom;
-    this.tcam.s = s; this.tcam.x = this.cw / 2 - (bx0 + bx1) / 2 * s + this.pan.x; this.tcam.y = this.ch / 2 - (by0 + by1) / 2 * s + this.pan.y;
+    const I = this.inset, aw = Math.max(200, this.cw - I.l - I.r), ah = Math.max(200, this.ch - I.t - I.b);
+    const s = Math.min(aw / (bx1 - bx0), ah / (by1 - by0)) * 0.96 * this.zoom;
+    this.tcam.s = s; this.tcam.x = this.cx() - (bx0 + bx1) / 2 * s + this.pan.x; this.tcam.y = this.cy() - (by0 + by1) / 2 * s + this.pan.y;
     if (snap) Object.assign(this.cam, this.tcam);
   }
+  // 떠 있는 카드 사이, 비어 있는 가운데 영역의 중심
+  cx() { const I = this.inset; return I.l + Math.max(200, this.cw - I.l - I.r) / 2; }
+  cy() { const I = this.inset; return I.t + Math.max(200, this.ch - I.t - I.b) / 2; }
   home() { this.zoom = this.cw < 640 ? 1.3 : 1; this.pan = { x: 0, y: 0 }; this.fit(); }
   zoomAt(mx, my, f) {
     const ix = (mx - this.tcam.x) / this.tcam.s, iy = (my - this.tcam.y) / this.tcam.s;
@@ -60,7 +65,7 @@ export class View {
   focusStair() {
     const S = this.sim.world.stair, [ix, iy] = iso(S.x0 + S.run / 2, (S.zIn + S.zOut) / 2, 1.5);
     this.zoom = 2.4; this.pan = { x: 0, y: 0 }; this.fit();
-    this.pan.x = this.cw / 2 - (ix * this.tcam.s + this.tcam.x); this.pan.y = this.ch / 2 - (iy * this.tcam.s + this.tcam.y); this.fit();
+    this.pan.x = this.cx() - (ix * this.tcam.s + this.tcam.x); this.pan.y = this.cy() - (iy * this.tcam.s + this.tcam.y); this.fit();
   }
   dragBy(dx, dy) { this.pan.x += dx; this.pan.y += dy; this.fit(); this.cam.x += dx; this.cam.y += dy; }
   setFloor(v) { this.floorView = v; }
@@ -86,7 +91,7 @@ export class View {
     poly(c, [[0, W.D, 0], [W.W, W.D, 0], [W.W, W.D, -0.3], [0, W.D, -0.3]], '#c3bccd');
     quad(c, 0, 0, W.W, W.D, 0, '#cdc6d7');
     this.speckle(c, 0, 0, W.W, W.D, 0, 9000, sr);
-    const zf = { toy: '#f5e9b0', rest: '#f8f7fb', read: '#fbfbfd', entrance: '#efedf3', slide: '#f6e7a0', wc: '#e5e8ef' };
+    const zf = { toy: '#f5e9b0', rest: '#f8f7fb', read: '#fbfbfd', entrance: '#efedf3', slide: '#f6e7a0', wc: '#e5e8ef', nurse: '#eef5f1' };
     for (const z of W.zones.filter(z => z.f === 0)) {
       if (z.id === 'dine') { quad(c, z.x1, z.z1, z.x2, z.z2, 0, '#e6e2ec', '#d3cedb'); for (let x = z.x1; x <= z.x2 + 1e-6; x += 0.6) line3(c, [[x, z.z1, 0], [x, z.z2, 0]], '#d6d1de', 0.6); }
       else quad(c, z.x1, z.z1, z.x2, z.z2, 0.002, zf[z.kind], '#d3cedb');
@@ -104,6 +109,9 @@ export class View {
     this.speckle(c, 0, 0, W.W, 5, FH, 4200, sr); this.speckle(c, W.platform.x1, 5, W.platform.x2, W.platform.z2, FH, 300, sr);
     for (const z of W.zones.filter(z => z.f === 1)) quad(c, z.x1, z.z1, z.x2, z.z2, FH + 0.002, zf[z.kind], '#d3cedb');
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) quad(c, 4.9 + i * 0.4125, 0.6 + j * 0.475, 4.9 + (i + 1) * 0.4125, 0.6 + (j + 1) * 0.475, FH + 0.004, '#f2d95e');
+    // 보건실 바닥의 십자 표시
+    for (const [x, z] of W.nurseSeats || []) boxF(c, { x1: x - 0.2, z1: z - 0.05, x2: x + 0.2, z2: z + 0.32, y1: FH, y2: FH + 0.22 }, COL.W);   // 보건실 의자 4개
+    const nz = W.zones.find(z => z.id === 'nurse'); if (nz) { const cx = (nz.x1 + nz.x2) / 2, cz = nz.z2 - 0.45; quad(c, cx - 0.2, cz - 0.06, cx + 0.2, cz + 0.06, FH + 0.004, '#e8766a'); quad(c, cx - 0.06, cz - 0.2, cx + 0.06, cz + 0.2, FH + 0.004, '#e8766a'); }
     const wc = W.zones.find(z => z.id === 'wc'); for (let x = wc.x1; x <= wc.x2 + 1e-6; x += 0.3) line3(c, [[x, wc.z1, FH], [x, wc.z2, FH]], '#d3d7e1', 0.5); for (let z = wc.z1; z <= wc.z2 + 1e-6; z += 0.3) line3(c, [[wc.x1, z, FH], [wc.x2, z, FH]], '#d3d7e1', 0.5);
     for (const [x, z] of [[1.0, 1.4], [3.6, 3.4], [1.0, 3.5], [2.2, 1.0]]) boxF(c, { x1: x, z1: z, x2: x + 0.55, z2: z + 0.55, y1: FH, y2: FH + 0.12 }, COL.Y);
     this.strip(c, W.qDownPts, FH, 0.09, '#f2c418'); this.strip(c, W.qSlidePts, FH, 0.06, '#e8c86a');
@@ -148,10 +156,10 @@ export class View {
     for (let k = 0; k < S.N; k++) {
       const f1 = k < S.n1, kk = f1 ? k : k - S.n1, xs = S.x0 + (f1 ? 0 : S.F1 + S.L) + kk * S.T, top = (k + 1) * S.r;
       const b = { x1: xs, z1: S.zIn, x2: xs + S.T, z2: S.zOut, y1: 0, y2: top, kind: 'step', level: 0 };
-      b.draw = c => { boxF(c, b, COL.step); if (S.nL > 1) for (const l of S.lanes) quad(c, xs + 0.03, l.z - S.w / S.nL / 2 + 0.05, xs + S.T - 0.01, l.z + S.w / S.nL / 2 - 0.05, top + 0.002, laneCol[l.dir]); line3(c, [[xs + 0.01, S.zIn, top], [xs + 0.01, S.zOut, top]], '#d8a400', 1.6); };
+      b.draw = c => { boxF(c, b, COL.step); if (S.nL > 1) for (const l of S.lanes) quad(c, xs + 0.03, l.z - S.w / S.nL / 2 + 0.05, xs + S.T - 0.01, l.z + S.w / S.nL / 2 - 0.05, top + 0.002, laneCol[l.dir]); this.riskTint(c, k, xs, xs + S.T, top); line3(c, [[xs + 0.01, S.zIn, top], [xs + 0.01, S.zOut, top]], '#d8a400', 1.6); };
       add(b);
     }
-    { const b = { x1: S.x0 + S.F1, z1: S.zIn, x2: S.x0 + S.F1 + S.L, z2: S.zOut, y1: 0, y2: S.r * S.n1, kind: 'step', level: 0 }; b.draw = c => { boxF(c, b, COL.step); if (S.nL > 1) for (const l of S.lanes) { const [ax, ay] = iso(b.x1 + S.L / 2, l.z, b.y2); c.fillStyle = l.dir === 'up' ? '#d8a400' : '#8a7fb6'; c.beginPath(); const d = l.dir === 'up' ? 1 : -1; c.moveTo(ax + d * 9, ay + d * 4.5); c.lineTo(ax - d * 2 + 4, ay - d * 1 - 4); c.lineTo(ax - d * 2 - 4, ay - d * 1 + 4); c.fill(); } }; add(b); }
+    { const b = { x1: S.x0 + S.F1, z1: S.zIn, x2: S.x0 + S.F1 + S.L, z2: S.zOut, y1: 0, y2: S.r * S.n1, kind: 'step', level: 0 }; b.draw = c => { boxF(c, b, COL.step); this.riskTint(c, S.N, b.x1, b.x2, b.y2); if (S.nL > 1) for (const l of S.lanes) { const [ax, ay] = iso(b.x1 + S.L / 2, l.z, b.y2); c.fillStyle = l.dir === 'up' ? '#d8a400' : '#8a7fb6'; c.beginPath(); const d = l.dir === 'up' ? 1 : -1; c.moveTo(ax + d * 9, ay + d * 4.5); c.lineTo(ax - d * 2 + 4, ay - d * 1 - 4); c.lineTo(ax - d * 2 - 4, ay - d * 1 + 4); c.fill(); } }; add(b); }
     // 손잡이 레일 (시나리오 B) 또는 일반 벽 난간 (시나리오 A)
     const railSides = new Set(sim.rails.map(r => r.side));
     for (const side of ['outer', 'inner']) {
@@ -180,6 +188,12 @@ export class View {
     return out;
   }
 
+  // 안전 히트맵: 단을 100번 지날 때 예상 휘청임을 고정 눈금(SAFETY.heatFull)으로 칠함
+  riskTint(c, k, x1, x2, y) {
+    if (!this.safeOn) return; const sf = this.sim.safe, N = sf.riskN[k]; if (!N || N < 3) return;
+    const n = Math.min(1, sf.riskSum[k] / N * 100 / SAFETY.heatFull), S = this.sim.world.stair;   // 고정 눈금: A와 B를 같은 기준으로 칠함
+    quad(c, x1 + 0.01, S.zIn + 0.02, x2 - 0.01, S.zOut - 0.02, y + 0.003, `rgba(226,74,58,${(0.06 + 0.42 * n * n).toFixed(3)})`);
+  }
   /* ------------------------------------------------------------ special drawables */
   drawHandrail(c, z) {
     const S = this.sim.world.stair, pts = []; for (let s = -0.25; s <= S.run + 0.25; s += 0.2) pts.push([S.x0 + s, z, railY(S, s) + 0.05]);
@@ -224,9 +238,11 @@ export class View {
 
   /* ------------------------------------------------------------ people */
   drawPerson(c, a, alpha) {
-    const T = a.kind === 'teacher', s = a.size, [gx, gy] = iso(a.x, a.z, a.y), st = a.state;
+    const T = a.kind === 'teacher', s = a.size, st = a.state; let [gx, gy] = iso(a.x, a.z, a.y);
+    if (a.fall > 0) return this.drawFallen(c, a, alpha, gx, gy);
+    if (a.wob > 0) gx += Math.sin(this.t * 48) * 1.8 * Math.min(1, a.wob / 0.3);
     const scrDir = Math.sin(a.hd) - Math.cos(a.hd) >= 0 ? 1 : -1;
-    const sit = ['reading', 'crafting', 'idle', 'eating', 'listening', 'sliding'].includes(st) || (st === 'restroom' && a.cur && a.cur.k === 'act' && false);
+    const sit = ['reading', 'crafting', 'idle', 'eating', 'listening', 'sliding', 'treated'].includes(st) || (st === 'restroom' && a.cur && a.cur.k === 'act' && false);
     const moving = st === 'walking' || st === 'spawn' || st === 'leaving' || st === 'climbing' || st === 'descending' || (a.path && a.cur && a.cur.k === 'act' && a.pi < a.path.length);
     let bob = moving ? Math.abs(Math.sin(a.phase)) * 1.4 : 0;
     if (st === 'playing' && !moving) bob = Math.max(0, Math.sin(this.t * 5 + a.id)) * 2.2;
@@ -253,7 +269,8 @@ export class View {
     else { c.strokeStyle = body; c.lineWidth = 2.9 * s; c.beginPath(); c.moveTo(px - 1.7 * s, hip); c.lineTo(px - 1.7 * s + sw, py - 0.6); c.moveTo(px + 1.7 * s, hip); c.lineTo(px + 1.7 * s - sw, py - 0.6); c.stroke(); }
     c.fillStyle = body; c.beginPath(); const wb = (a.hair === 'pig' || a.hair === 'bob' ? 5.4 : 4.8) * s; c.moveTo(px - wb, hip + 0.5); c.lineTo(px - 3.6 * s, top + 2.4 * s); c.quadraticCurveTo(px - 3.6 * s, top, px, top); c.quadraticCurveTo(px + 3.6 * s, top, px + 3.6 * s, top + 2.4 * s); c.lineTo(px + wb, hip + 0.5); c.closePath(); c.fill();
     c.strokeStyle = body; c.lineWidth = 2.3 * s; c.beginPath();
-    const tip = a.handle && (st === 'climbing' || st === 'descending' || st === 'grabbing') ? this.handleTip(a) : null;
+    const S0 = this.sim.world.stair, tip = a.handle && (st === 'climbing' || st === 'descending' || st === 'grabbing' || st === 'wobbling') ? this.handleTip(a)
+      : a.mode === 'stair' && a.sup === 'wall' && a.kind === 'kid' ? iso(a.x, a.twSide > 0 ? S0.zOut : S0.zIn, railY(S0, a.s) + 0.05) : null;
     if (tip) { c.moveTo(px + 2.6 * s, top + 2.2 * s); c.lineTo(tip[0], tip[1]); c.moveTo(px - 2.6 * s, top + 2.2 * s); c.lineTo(px - 4 * s + sw * 0.4, top + 7 * s); }
     else if (st === 'reading') { c.moveTo(px - 3 * s, top + 2 * s); c.lineTo(px + scrDir * 3 * s, top + 5 * s); c.moveTo(px + 3 * s, top + 2 * s); c.lineTo(px + scrDir * 5 * s, top + 5 * s); }
     else if (st === 'sliding' || (st === 'playing' && !moving && a.id % 3 === 0)) { c.moveTo(px - 3 * s, top + 2 * s); c.lineTo(px - 5.5 * s, top - 4 * s); c.moveTo(px + 3 * s, top + 2 * s); c.lineTo(px + 5.5 * s, top - 4 * s); }
@@ -272,6 +289,53 @@ export class View {
     if (a.waitKind === 'handle' && st === 'waiting') { c.fillStyle = '#f2c418'; c.beginPath(); c.arc(px + 6 * s, hy - hr - 3, 2.6, 0, 7); c.fill(); }
     if (sel) { c.fillStyle = '#f2c418'; c.beginPath(); const ty = hy - hr - 6; c.moveTo(px - 4.5, ty - 6); c.lineTo(px + 4.5, ty - 6); c.lineTo(px, ty); c.closePath(); c.fill(); }
     a._sx = px; a._sy = hy; c.globalAlpha = 1;
+  }
+
+  drawFallen(c, a, alpha, gx, gy) {
+    const s = a.size, p = 0.5 + 0.5 * Math.sin(this.t * 8);
+    c.globalAlpha = alpha * a.alpha;
+    c.strokeStyle = `rgba(226,74,58,${0.35 + 0.4 * p})`; c.lineWidth = 2.4; c.beginPath(); c.ellipse(gx, gy, 15 + 3 * p, 7.5 + 1.5 * p, 0, 0, 7); c.stroke();
+    c.fillStyle = 'rgba(60,50,80,.2)'; c.beginPath(); c.ellipse(gx, gy, 11 * s, 4 * s, -0.25, 0, 7); c.fill();
+    c.fillStyle = a.tone; c.beginPath(); c.ellipse(gx + 2 * s, gy - 2.5 * s, 8 * s, 3.4 * s, -0.25, 0, 7); c.fill();
+    c.strokeStyle = a.tone; c.lineWidth = 2.4 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(gx + 8 * s, gy - 4 * s); c.lineTo(gx + 12 * s, gy - 1 * s); c.moveTo(gx - 3 * s, gy - 5 * s); c.lineTo(gx - 6 * s, gy - 10 * s); c.stroke();
+    c.fillStyle = '#57525f'; c.beginPath(); c.arc(gx - 7 * s, gy - 1 * s, 5.4 * s, 0, 7); c.fill();
+    a._sx = gx; a._sy = gy - 6; c.globalAlpha = 1;
+  }
+  // 보건실 치료 게이지: 머리 위에서 차오르고, 다 차면 아이가 나감
+  drawGauges(c) {
+    for (const a of this.sim.agents) {
+      const st = a.cur; if (a.state !== 'treated' || !st || st.k !== 'act' || st.act !== 'treat' || a._sx == null || !this.visible(a)) continue;
+      const al = this.levelAlpha(this.agentLevel(a)); if (al < 0.05) continue;
+      const p = Math.max(0, Math.min(1, 1 - st.t / st.dur)), w = 22, h = 5, x = a._sx - w / 2 + 4, y = a._sy - 13;
+      c.globalAlpha = al;
+      c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, x - 10, y - 4, w + 13, h + 8, 6.5); c.fill(); c.strokeStyle = 'rgba(80,70,100,.14)'; c.lineWidth = 0.8; c.stroke();
+      c.fillStyle = '#e8766a'; c.fillRect(x - 7, y + 1.6, 6, 1.8); c.fillRect(x - 4.9, y - 0.5, 1.8, 6);   // 십자
+      c.fillStyle = 'rgba(46,155,104,.18)'; rr(c, x, y, w, h, 2.5); c.fill();
+      if (p > 0) { c.fillStyle = '#2e9b68'; rr(c, x, y, Math.max(h, w * p), h, 2.5); c.fill(); }
+      c.globalAlpha = 1;
+    }
+  }
+  // 안전 보기: 계단 위 아이마다 이동 방향·몸 방향 화살표와 3점 지지(발 2 + 손 1) 표시, 휘청임 자리 표시
+  drawSafety(c) {
+    const sim = this.sim, S = sim.world.stair, now = sim.time;
+    for (const m of sim.marks) {
+      const age = now - m.t, k = 1 - age / SAFETY.markLife; if (k <= 0) continue;
+      const [x, y] = iso(m.x, m.z, m.y + 0.01), col = m.kind === 'fall' ? '226,74,58' : '240,138,36', pop = Math.min(1, age * 3);
+      c.globalAlpha = k; c.strokeStyle = `rgb(${col})`; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 7 + 6 * pop, 3.5 + 3 * pop, 0, 0, 7); c.stroke();
+      c.fillStyle = `rgba(${col},.22)`; c.fill(); c.globalAlpha = 1;
+    }
+    for (const a of sim.onStair) {
+      if (a.kind !== 'kid' || a._sx == null || !a.sup) continue;
+      const sign = a.dir === 'up' ? 1 : -1, L = 0.55, y0 = a.y + 0.04, tw = a.twist * Math.PI / 180, aligned = a.twist < 10;
+      const arrow = (dx, dz, col, w) => { const [x0, yy0] = iso(a.x, a.z, y0), [x1, yy1] = iso(a.x + dx, a.z + dz, y0); const ang = Math.atan2(yy1 - yy0, x1 - x0); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, yy0); c.lineTo(x1, yy1); c.stroke(); c.beginPath(); c.moveTo(x1 + Math.cos(ang) * 4, yy1 + Math.sin(ang) * 4); c.lineTo(x1 + Math.cos(ang + 2.4) * 5, yy1 + Math.sin(ang + 2.4) * 5); c.lineTo(x1 + Math.cos(ang - 2.4) * 5, yy1 + Math.sin(ang - 2.4) * 5); c.closePath(); c.fill(); };
+      if (a.fall <= 0) {
+        arrow(sign * L, 0, 'rgba(29,28,34,.55)', 3.2);                                          // 이동 방향
+        arrow(sign * L * Math.cos(tw), a.twSide * L * Math.sin(tw), aligned ? '#f2c418' : '#e24a3a', 1.8); // 몸·시선 방향
+      }
+      const hx = a._sx, hy = a._sy - 6.1 * a.size - 7, bad = a.fall > 0, wob = a.wob > 0, hand = a.sup !== 'none';
+      const dot = (x, on, red) => { c.beginPath(); c.arc(x, hy, 2.6, 0, 7); if (on) { c.fillStyle = red ? '#e24a3a' : '#2e9b68'; c.fill(); } else { c.fillStyle = 'rgba(255,255,255,.9)'; c.fill(); c.strokeStyle = '#9a92ab'; c.lineWidth = 1.2; c.stroke(); } };
+      if (wob || bad) { const ty = hy - 2; c.fillStyle = bad ? '#e24a3a' : '#f08a24'; rr(c, hx - (bad ? 19 : 22), ty - 7, bad ? 38 : 44, 14, 7); c.fill(); c.fillStyle = '#fff'; c.font = '700 9.5px "IBM Plex Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(bad ? '넘어짐' : '휘청!', hx, ty + 0.5); }
+    }
   }
 
   /* ------------------------------------------------------------ frame */
@@ -305,6 +369,8 @@ export class View {
       c.globalAlpha = la; b.draw(c); c.globalAlpha = 1;
     }
     for (let i = 0; i < ags.length; i++) if (!done[i]) { const a = ags[i], al = this.levelAlpha(this.agentLevel(a)); if (al > 0.02 && this.visible(a)) this.drawPerson(c, a, Math.min(1, al)); }
+    if (this.safeOn) this.drawSafety(c);
+    this.drawGauges(c);
     c.setTransform(d, 0, 0, d, 0, 0);
     if (this.labelsOn) this.drawLabels(c);
   }

@@ -1,5 +1,5 @@
 import re,sys
-order=['product.js','sim.js','view.js','app.js']
+order=['product.js','safety.js','sim.js','view.js','app.js']
 three_imports=[];body=[]
 for f in order:
     s=open(f).read()

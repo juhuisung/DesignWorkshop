@@ -3,220 +3,520 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KINDER FLOW</title>
+<title>KINDER FLOW — 계단 안전성 비교</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday and calm: a design-research tool that feels like a toy
-   IDEA an axonometric architecture diagram of a kindergarten whose little figures walk, climb and wait
-   PICTURE the 2-storey isometric cutaway with the stair and push-handle rail at its centre
-   COLOUR lavender-grey terrazzo, white objects, signal yellow for the product and up-flow, violet for down-flow
+   IDEA one product screen: the kindergarten model floats in the middle, glass cards float around it
+   PICTURE the isometric cutaway at the centre, A vs B safety numbers on the right, live state on the left
+   COLOUR lavender-grey to warm-yellow gradient, white glass cards, violet = A (일반 계단), yellow = B (손잡이 레일)
    TYPE IBM Plex Sans KR 700 + 400
-   LAYOUT laptop: map (sticky, wide) + 360px control column, live figures under the map; phone: title, map, controls */
-:root{color-scheme:light dark;--bg:light-dark(#f4f3f6,#151419);--ink:light-dark(#1d1c22,#ecebf0);--mute:light-dark(#6b6776,#a6a2b1);--panel:light-dark(#ffffff,#201e26);--line:light-dark(#e3e0e8,#34313c);--soft:light-dark(#f4f3f7,#2a2731);--stage:light-dark(#ebe8ef,#24222b);--y:#f2c418;--mus:#d8a400;--vi:#7f72b0;--or:#f08a24}
+   LAYOUT laptop: one framed screen, cards overlay the map; under 1180px: top bar, map, then cards in flow */
+:root{color-scheme:light dark;
+  --cA:light-dark(#6a58b8,#9d8fe0);--cB:light-dark(#d4a106,#e0b52a);--red:light-dark(#d23f2f,#ff7b6b);--grn:light-dark(#23845a,#6fd3a2);
+  --outer:light-dark(#d9d8dd,#0d0c10);--g1:light-dark(#e6e5ec,#1b1a21);--g2:light-dark(#ecebf0,#1d1c23);--g3:light-dark(#f8ecc9,#2a2519);
+  --ink:light-dark(#1d1c22,#ecebf0);--mute:light-dark(#6b6776,#a6a2b1);--line:light-dark(rgba(40,30,60,.1),rgba(255,255,255,.1));
+  --glass:light-dark(rgba(255,255,255,.74),rgba(34,32,41,.8));--glassB:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.07));
+  --solid:light-dark(#ffffff,#24222b);--soft:light-dark(rgba(30,20,50,.05),rgba(255,255,255,.06));--track:light-dark(rgba(30,20,50,.08),rgba(255,255,255,.1));
+  --y:#f2c418;--vi:#7f72b0;--dark:#1d1c22;
+  --shadow:0 1px 2px rgba(30,20,50,.05),0 10px 30px rgba(30,20,50,.07);
+  --il:356px;--ir:364px}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+html,body{margin:0;height:100%}
+body{background:var(--outer);color:var(--ink);font:14px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
 button,select,input{font:inherit;color:inherit}
-.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding:22px max(2.5vw,16px) 14px}
-h1{font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
-h1 i{display:inline-block;width:.42em;height:.42em;background:var(--y);border-radius:3px;margin-right:.3em;vertical-align:.12em}
-.sub{margin:8px 0 0;color:var(--mute);font-size:15px;max-width:66ch}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;transition:background .25s,border-color .25s}
-.chip b{font-variant-numeric:tabular-nums;font-weight:700}
-.chip.live{border-color:var(--y)}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:0 max(2.5vw,16px) 28px;align-items:start}
-.left{display:grid;gap:12px;align-content:start;position:sticky;top:12px}
-.stage{position:relative;background:var(--stage);border-radius:16px;overflow:hidden;height:min(calc(100vh - 300px),720px);min-height:440px}
+b{font-weight:700}
+
+/* ---------- frame: one big screen */
+.frame{position:fixed;inset:16px;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,var(--g1) 0%,var(--g2) 55%,var(--g3) 100%);
+  display:grid;grid-template-columns:44px 12px 280px minmax(0,1fr) 340px;grid-template-rows:64px minmax(0,1fr) auto;padding:0 20px 18px;column-gap:0}
+.stage{grid-area:1/1/-1/-1;margin:0 -20px -18px;position:relative;z-index:0}
 .stage canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
 .stage canvas.drag{cursor:grabbing}
-.ov{position:absolute;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.ov.tl{left:12px;top:12px}.ov.tr{right:12px;top:12px}.ov.bl{left:12px;bottom:12px}
-.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--soft);padding:3px;border-radius:12px}
-.stage .seg{background:rgba(255,255,255,.92)}
-.seg button{border:0;background:transparent;border-radius:9px;min-height:34px;padding:0 12px;font-weight:500;font-size:14px;cursor:pointer;transition:background .2s,color .2s;color:#1d1c22}
-.panel .seg button{color:var(--ink)}
-.seg button[aria-pressed=true]{background:#1d1c22;color:#fff}
-.vb{min-height:40px;min-width:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.94);color:#1d1c22;font-size:14px;font-weight:500;cursor:pointer;transition:background .2s,color .2s,transform .15s}
-.vb:hover{transform:translateY(-1px)}
-.vb[aria-pressed=true]{background:#1d1c22;color:#fff}
-.legend{background:rgba(255,255,255,.94);border-radius:10px;padding:6px 12px;font-size:13px;color:#4d4958;display:flex;gap:12px;flex-wrap:wrap}
+.top,.tools,.left,.right,.bottom{position:relative;z-index:1;pointer-events:none}
+.top>*,.tools>*,.left>*,.right>*,.bottom>*{pointer-events:auto}
+
+/* ---------- top bar */
+.top{grid-area:1/1/2/-1;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em;font-size:14px}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--dark);display:grid;place-items:center}
+.brand i::after{content:"";width:9px;height:9px;border-radius:3px;background:var(--y)}
+.tabs{display:flex;gap:6px;align-items:center;padding:4px;border-radius:14px;background:var(--soft)}
+.tab{border:0;background:transparent;border-radius:11px;min-height:36px;padding:0 14px;font-size:13.5px;font-weight:500;color:var(--mute);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
+.tab[aria-pressed=true]{background:var(--solid);color:var(--ink);box-shadow:var(--shadow)}
+.tab .k{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:400}
+.sw{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.sw.a{background:var(--cA)}.sw.b{background:var(--cB)}
+.live{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 3px color-mix(in srgb,var(--grn) 22%,transparent)}
+.live.paused::before{background:var(--mute);box-shadow:none}
+.tr{display:flex;gap:8px;align-items:center}
+.chip{font-size:12.5px;color:var(--mute);padding:0 4px;white-space:nowrap}.chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ---------- icon buttons */
+.ic{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid var(--glassB);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;cursor:pointer;color:var(--ink);box-shadow:var(--shadow);transition:background .2s,color .2s,transform .15s}
+.ic:hover{transform:translateY(-1px)}
+.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ic[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.ic[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);background:var(--dark);color:#fff;font-size:12px;padding:4px 9px;border-radius:7px;white-space:nowrap;pointer-events:none;z-index:9}
+.top .ic[data-tip]:hover::after{left:auto;right:0;top:calc(100% + 6px);transform:none}
+
+/* ---------- left */
+.tools{grid-area:2/1/3/2;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.tools hr{border:0;height:1px;background:var(--line);margin:4px 6px}
+.left{grid-area:2/3/4/4;display:flex;flex-direction:column;gap:12px;padding-top:24px;overflow:auto;scrollbar-width:none}
+.left::-webkit-scrollbar,.right::-webkit-scrollbar{display:none}
+h1{margin:0;font-size:32px;line-height:1.12;letter-spacing:-.02em;font-weight:700}
+.lede{margin:10px 0 6px;color:var(--mute);font-size:13.5px;max-width:34ch}
+.right{grid-area:2/5/4/6;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:6px 0 0;scrollbar-width:none}
+.bottom{grid-area:3/3/4/5;display:flex;gap:8px;align-items:center;padding-top:10px}
+
+/* ---------- cards */
+.card{background:var(--glass);border:1px solid var(--glassB);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ch h2{margin:0;font-size:15px;font-weight:700;line-height:1.3}
+.ch .go{border:0;background:transparent;width:26px;height:26px;border-radius:8px;cursor:pointer;display:grid;place-items:center;color:var(--ink);margin:-3px -6px 0 0}
+.ch .go:hover{background:var(--soft)}
+.ch .go svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sm{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+.lg{display:flex;gap:10px;font-size:12px;color:var(--mute);white-space:nowrap}.lg span{display:flex;align-items:center;gap:5px}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+
+/* hero */
+.hero .big{display:flex;align-items:baseline;gap:10px;margin:10px 0 2px}
+.hero .big b{font-size:44px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hero .big span{font-size:13px;color:var(--mute)}
+.hero .say{margin:2px 0 10px;font-size:13.5px}
+.good{color:var(--grn);font-weight:700}.bad{color:var(--red);font-weight:700}
+
+/* paired bars A vs B */
+.pr{margin-top:10px}
+.prh{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:3px}
+.prh em{font-style:normal;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.br{display:grid;grid-template-columns:14px minmax(0,1fr) 58px;gap:8px;align-items:center;font-size:12px;height:18px}
+.br>span{color:var(--mute);font-weight:700}
+.br .t{height:8px;background:var(--track);border-radius:4px;position:relative}
+.br .t i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .5s}
+.br.a i{background:var(--cA)}.br.b i{background:var(--cB)}
+.br b{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+
+/* dots: 실제 기록 */
+.drow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+.drow>span{color:var(--mute);font-weight:700;font-size:12px}
+.dots{display:flex;flex-wrap:wrap;gap:3px;min-height:12px;align-items:center}
+.dots i{width:10px;height:10px;border-radius:50%;display:block}
+.dots i.n{border:2px solid currentColor}.dots i.f{background:currentColor}
+.dots.a{color:var(--cA)}.dots.b{color:var(--cB)}
+.dots small{font-size:11.5px;color:var(--mute);margin-left:2px}
+.drow b{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dkey{display:flex;gap:12px;font-size:12px;color:var(--mute);margin-top:8px}.dkey span{display:flex;gap:5px;align-items:center}
+.dkey i{width:9px;height:9px;border-radius:50%;display:block;border:2px solid var(--mute)}.dkey i.f{background:var(--mute)}
+
+/* chart */
+.chartbox{position:relative;margin-top:8px}
+.chartbox svg{width:100%;height:120px;display:block;overflow:visible}
+.ctip{position:absolute;pointer-events:none;background:var(--dark);color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;transform:translate(-50%,calc(-100% - 8px));white-space:nowrap;opacity:0;transition:opacity .12s;z-index:3}
+.ctip.on{opacity:1}
+
+/* left live card */
+.livecard .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.livecard .row3 div{background:var(--soft);border-radius:10px;padding:6px 8px;font-size:11.5px;color:var(--mute);line-height:1.3}
+.livecard .row3 b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.livecard .bignum{display:flex;align-items:baseline;justify-content:space-between;margin-top:8px}
+.livecard .bignum b{font-size:30px;line-height:1;font-variant-numeric:tabular-nums}.livecard .bignum b em{font-style:normal;font-size:13px;color:var(--mute);font-weight:500;margin-left:3px}
+.insight{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--mute)}.insight b{color:var(--ink)}
+
+/* buttons */
+.btn{min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:13.5px;font-weight:500;cursor:pointer;padding:6px 12px;transition:background .2s,border-color .2s,color .2s,transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.pri{background:var(--y);border-color:var(--y);color:#1d1c22;font-weight:700}
+.btn[aria-pressed=true]{background:var(--dark);border-color:var(--dark);color:#fff}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.w{width:100%}
+.seg{display:inline-flex;gap:4px}
+.pg{min-width:38px;height:38px;border-radius:11px;border:1px solid var(--glassB);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:13px;font-weight:500;cursor:pointer;padding:0 10px;box-shadow:var(--shadow);transition:background .2s,color .2s}
+.pg[aria-pressed=true]{background:var(--solid);color:var(--ink);font-weight:700;outline:1.5px solid var(--ink);outline-offset:-1.5px}
+.bottom .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+
+/* ---------- overlays inside the stage (centred in the open middle area) */
+.mid{position:absolute;left:calc(var(--il) + (100% - var(--il) - var(--ir)) / 2);transform:translateX(-50%)}
+.legend{top:70px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--glassB);border-radius:12px;padding:6px 12px;font-size:12px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - var(--il) - var(--ir) - 24px)}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
-.banner{position:absolute;left:50%;top:60px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;background:#1d1c22;color:#fff;border-radius:14px;padding:10px 16px;min-width:260px;max-width:calc(100% - 24px);font-size:14px}
-.banner.on{opacity:1;transform:translate(-50%,0)}
+.ldots{display:inline-flex;gap:2px;margin-right:6px;vertical-align:-1px}.ldots u{width:7px;height:7px;border-radius:50%;background:var(--grn)}.ldots u:last-child{background:#fff;border:1.5px solid #9a92ab;width:4px;height:4px}
+#lgFlow{display:none}.flow #lgFlow{display:flex}.flow #lgSafe{display:none}
+.banner{top:112px;opacity:0;pointer-events:none;transition:opacity .35s;background:var(--dark);color:#fff;border-radius:14px;padding:10px 16px;min-width:260px;font-size:13.5px;z-index:2}
+.banner.on{opacity:1}
 .banner b{color:var(--y)}
 .banner .bar{height:4px;background:rgba(255,255,255,.18);border-radius:2px;margin-top:8px;overflow:hidden}
 .banner .bar i{display:block;height:100%;background:var(--y);width:0;transition:width .4s}
-.tip{position:absolute;pointer-events:none;background:#1d1c22;color:#fff;font-size:13px;padding:5px 10px;border-radius:8px;transform:translate(-50%,calc(-100% - 6px));white-space:nowrap;opacity:0;transition:opacity .15s;z-index:3}
+.tip{position:absolute;pointer-events:none;background:var(--dark);color:#fff;font-size:12.5px;padding:5px 10px;border-radius:8px;transform:translate(-50%,calc(-100% - 6px));white-space:nowrap;opacity:0;transition:opacity .15s;z-index:3}
 .tip.on{opacity:1}
-.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px 10px}
-.st small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st b{display:block;font-size:22px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
-.st b em{font-style:normal;font-size:13px;font-weight:500;color:var(--mute);margin-left:3px}
-.st.up{box-shadow:inset 0 -3px 0 var(--y)}.st.down{box-shadow:inset 0 -3px 0 var(--vi)}
-.st.key{background:#1d1c22;border-color:#1d1c22;color:#fff}.st.key small,.st.key b em{color:#c4bfcf}
-.chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center}
-.chart h3{margin:0;font-size:14px;font-weight:700}
-.chart .lg{font-size:13px;color:var(--mute);display:flex;gap:12px}
-.chart .lg i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:3px}
-.chart svg{grid-column:1/-1;width:100%;height:70px;display:block}
-.panel{display:grid;gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px}
-.card h2{font-size:16px;margin:0 0 12px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.card h2 small{font-weight:400;font-size:13px;color:var(--mute)}
-.row{display:grid;gap:2px;margin-bottom:8px}
-.row label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.toast{bottom:62px;opacity:0;pointer-events:none;transition:opacity .3s;background:var(--dark);color:#fff;border-radius:14px;padding:12px 14px;width:min(440px,calc(100% - var(--il) - var(--ir) - 24px));font-size:13.5px;z-index:4;display:grid;gap:8px}
+.toast.on{opacity:1;pointer-events:auto}
+.toast b{color:var(--y)}.toast .bad{color:#ff8a7a}.toast .good{color:#7fe0b0}
+.tbtns{display:flex;gap:6px;justify-content:flex-end}.tbtns .btn,.tbtns .btn:not(.pri){min-height:34px;background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
+.guide{bottom:62px;width:min(500px,calc(100% - var(--il) - var(--ir) - 24px));background:var(--solid);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(30,20,50,.22);z-index:5}
+.guide[hidden]{display:none}
+.guide h3{margin:8px 0 4px;font-size:17px}.guide p{margin:0 0 12px;font-size:13.5px;color:var(--mute)}.guide p b{color:var(--ink)}
+.gsteps{display:flex;gap:6px}.gsteps span{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}.gsteps span.on{background:var(--dark);color:#fff}
+.gbtns{display:flex;gap:8px;justify-content:flex-end}
+.who{top:112px;width:min(400px,calc(100% - var(--il) - var(--ir) - 24px));z-index:2;max-height:calc(100% - 160px);overflow:auto}
+.who[hidden]{display:none}
+.wh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.wh .av{width:36px;height:36px;border-radius:50%;background:var(--y);display:grid;place-items:center;font-weight:700;color:#1d1c22}
+.wh p{margin:0;font-size:12.5px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.facts div{background:var(--soft);border-radius:10px;padding:5px 9px;font-size:12px;color:var(--mute)}
+.facts b{display:block;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.sect{margin-top:10px;background:var(--soft);border-radius:12px;padding:8px}.sect svg{width:100%;height:auto;display:block}.sect p{margin:4px 2px 0;font-size:12px;color:var(--mute)}
+.jr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:10px;font-size:12px}
+.jr span{background:var(--soft);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.jr span.up{background:#fbefb8;color:#1d1c22}.jr span.down{background:#e6e1f3;color:#1d1c22}.jr span.sl{background:#fde2c8;color:#1d1c22}.jr span.ev{background:var(--dark);color:#fff}
+.jr em{font-style:normal;color:var(--mute)}
+
+/* ---------- drawer (설정) and sheet (리포트) */
+.drawer{position:absolute;right:20px;top:72px;bottom:18px;width:360px;z-index:6;overflow:auto;background:var(--solid);border-radius:20px;box-shadow:0 18px 50px rgba(30,20,50,.2);padding:16px 18px;transform:translateX(calc(100% + 40px));transition:transform .3s;visibility:hidden}
+.drawer.on{transform:none;visibility:visible}
+.drawer h3{font-size:13px;margin:16px 0 8px;color:var(--mute);font-weight:500;letter-spacing:.02em}
+.drawer h3:first-of-type{margin-top:8px}
+.row{display:grid;gap:0;margin-bottom:6px}
+.row label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
 .row output{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
-.note{font-size:13px;color:var(--mute);margin:6px 0 0}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;cursor:pointer;--p:50%;--c:var(--y)}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--line) var(--p))}
-input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--line) var(--p))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:2px solid #1d1c22;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
-input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
-input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #1d1c22}
-input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--y);outline-offset:2px}
-.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;padding:6px 10px;transition:background .2s,border-color .2s,color .2s,transform .15s}
-.btn:hover{border-color:var(--mute);transform:translateY(-1px)}
-.btn.pri{background:var(--y);border-color:var(--y);color:#1d1c22}
-.btn[aria-pressed=true]{background:#1d1c22;border-color:#1d1c22;color:#fff}
-.btn.full{grid-column:1/-1}
-.btn:disabled{opacity:.6;cursor:progress}
-.evs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.evs .btn{display:grid;gap:0;text-align:left;padding:8px 10px}
-.evs .btn small{font-size:12px;color:inherit;opacity:.7;font-weight:400}
-.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:2px 0 10px}
-.stack i{display:block;height:100%;transition:width .3s}
-select{width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--panel)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0;cursor:pointer;--p:50%;--c:var(--y)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--track) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid #1d1c22;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #1d1c22}
+.chips2{display:flex;gap:4px;padding:3px;background:var(--soft);border-radius:11px}
+.chips2 button{flex:1;border:0;background:transparent;border-radius:8px;min-height:32px;font-size:13px;cursor:pointer}
+.chips2 button[aria-pressed=true]{background:var(--dark);color:#fff}
+select{width:100%;min-height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--solid)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
-.info{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute);margin-top:4px}
-.info b{color:var(--ink)}
-.tg{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px;cursor:pointer}
-.tg input{width:18px;height:18px;accent-color:#1d1c22;margin:0}
+.evs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.evs .btn{display:grid;gap:0;text-align:left;padding:7px 9px;min-height:0}
+.evs .btn small{font-size:11.5px;opacity:.7;font-weight:400}
+.info{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--mute);margin-top:4px}.info b{color:var(--ink)}
+.tg{display:flex;gap:8px;align-items:center;min-height:34px;font-size:13px;cursor:pointer}
+.tg input{width:17px;height:17px;accent-color:#1d1c22;margin:0}
 .prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:8px;display:none}
-.prog i{display:block;height:100%;width:0;background:#1d1c22;transition:width .2s}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:var(--dark);transition:width .2s}
+.sheet{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:rgba(20,18,30,.28);padding:24px}
+.sheet[hidden]{display:none}
+.sheet>div{background:var(--solid);border-radius:22px;box-shadow:0 18px 60px rgba(20,10,40,.3);width:min(980px,100%);max-height:100%;overflow:auto;padding:20px 22px}
+.sheet .cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:12px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
 th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;white-space:normal}
 th{font-size:12px;color:var(--mute);font-weight:500}
 td.d{color:var(--mute)}
 tr.grp td{font-weight:700;color:var(--ink);padding-top:10px;text-align:left}
-.who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
-.who .av{width:44px;height:44px;border-radius:50%;background:var(--y);display:grid;place-items:center;font-weight:700;color:#1d1c22}
-.who b{font-size:16px}
-.who p{margin:0;font-size:14px;color:var(--mute)}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
-.facts div{background:var(--soft);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mute)}
-.facts b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
-.jr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:10px;font-size:13px}
-.jr span{background:var(--soft);border-radius:999px;padding:2px 9px;white-space:nowrap}
-.jr span.up{background:#fbefb8;color:#1d1c22}.jr span.down{background:#e6e1f3;color:#1d1c22}.jr span.sl{background:#fde2c8;color:#1d1c22}.jr span.ev{background:#1d1c22;color:#fff}
-.jr em{font-style:normal;color:var(--mute)}
-@media(max-width:1100px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}.left{position:static}.stage{height:min(64vh,620px)}.panel{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}}
-@media(max-width:600px){.ov.tr{top:auto;bottom:12px}.ov.tr #tStair{display:none}.stage{height:440px;min-height:0;border-radius:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.evs{grid-template-columns:1fr}.ov.bl{display:none}}
+.swv{position:relative;margin-top:10px}.swv svg{width:100%;height:auto;display:block;overflow:visible}
+.swv .swtip{position:absolute;pointer-events:none;background:var(--dark);color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;transform:translate(-50%,calc(-100% - 10px));white-space:nowrap;opacity:0;transition:opacity .12s}
+.swv .swtip.on{opacity:1}
+.swlg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:6px}.swlg span{white-space:nowrap}.swlg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+details.tbl summary{cursor:pointer;font-size:12.5px;color:var(--mute);margin-top:8px}
+
+/* ---------- narrower screens: map on top, cards flow below */
+@media(max-width:1179px){
+  :root{--il:0px;--ir:0px}
+  .frame{position:static;margin:12px;border-radius:22px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto;padding:0 14px 16px;gap:12px}
+  .top{grid-area:auto;flex-wrap:wrap;padding-top:12px;order:-1}
+  .stage{grid-area:auto;margin:0 -14px;height:min(68vh,620px)}
+  .tools{grid-area:auto;flex-direction:row;flex-wrap:wrap;justify-content:flex-start}.tools hr{width:1px;height:auto;margin:6px 2px}
+  .left,.right,.bottom{grid-area:auto;overflow:visible;padding:0}
+  .right{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
+  .ic[data-tip]:hover::after{display:none}
+  .drawer{position:fixed;top:12px;bottom:12px;right:12px;width:min(360px,calc(100% - 24px))}
+  .sheet{position:fixed}.sheet .cols{grid-template-columns:minmax(0,1fr)}
+  .chipsTop{display:none}
+}
+@media(max-width:1179px){.legend{top:12px}.banner,.who{top:52px}}
+@media(max-width:600px){.tabs{width:100%}.tab{flex:1;justify-content:center;padding:0 8px}.live{display:none}.stage{height:440px}h1{font-size:26px}.legend{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- minimal pass: soft glass on floating controls, plain soft cards for data (like the reference) */
+:root{--glass:light-dark(rgba(255,255,255,.44),rgba(44,42,52,.5));--glassB:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.08));
+  --paper:light-dark(rgba(250,250,252,.86),rgba(31,30,37,.88));--shadow:0 10px 30px rgba(40,30,70,.05);--track:light-dark(rgba(30,20,50,.07),rgba(255,255,255,.09));
+  --hi:inset 0 1px 0 light-dark(rgba(255,255,255,.85),rgba(255,255,255,.06))}
+.card{background:var(--paper);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:20px;padding:18px 20px}
+.glass,.card.glass,.ic,.pg,.legend,.tabs{background:var(--glass);border:1px solid var(--glassB);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:var(--shadow),var(--hi)}
+.tabs{padding:4px}
+.tab[aria-pressed=true]{background:var(--solid);box-shadow:0 1px 2px rgba(30,20,50,.06)}
+.ic[aria-pressed=true]{background:var(--dark);border-color:var(--dark);box-shadow:none}
+.pg[aria-pressed=true]{background:var(--solid);font-weight:500}
+h1{font-weight:500;font-size:34px;letter-spacing:-.025em}
+.lede{font-size:13px}
+.ch h2{font-weight:500;font-size:15px}
+.sm{font-size:12px}
+.hero .big b{font-weight:500;font-size:46px;letter-spacing:-.035em}
+.hero .say{font-size:13px;color:var(--mute)}.hero .say b{color:var(--ink);font-weight:500}
+.prh{font-size:12.5px}.prh em{font-weight:500}
+.br{height:20px}.br>span{font-weight:500}.br b{font-weight:500}
+.br .t{height:6px;border-radius:3px}.br .t i{border-radius:3px}
+.good,.bad{font-weight:500}
+.drow b,.livecard .row3 b,.livecard .bignum b{font-weight:500}
+.livecard .row3 div{background:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.05))}
+.btn{font-weight:500}.btn.pri{font-weight:500}
+.btn:not(.pri){background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.06));border-color:var(--glassB)}
+.right{gap:12px}.left{gap:14px}
+.chartbox svg text{font-weight:400}
+/* 알림: 지도 위 가운데 위쪽에 쌓임 */
+.alerts{top:112px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(460px,calc(100% - var(--il) - var(--ir) - 24px));pointer-events:none}
+.alerts>*{position:static;transform:none;width:100%;background:rgba(29,28,34,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.alerts .banner:not(.on),.alerts .toast:not(.on){display:none}
+.inc{color:#fff;border-radius:14px;padding:10px 16px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.inc[hidden]{display:none}
+.inc i{width:8px;height:8px;border-radius:50%;background:#ff7b6b;flex:none;box-shadow:0 0 0 4px rgba(255,123,107,.22);animation:pulse 1.2s ease-in-out infinite}
+.inc b{color:#ffd9d3;font-weight:500}.inc span{color:#c9c4d3}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,123,107,.08)}}
+.who{top:auto;bottom:18px;max-height:calc(100% - 210px)}
+@media(max-width:1179px){.alerts{top:52px}.who{bottom:12px}}
+
+/* ---------- 모든 패널에 옅은 글래스 */
+.card,.drawer,.sheet>div,.guide{background:light-dark(rgba(255,255,255,.5),rgba(40,38,48,.55));border:1px solid var(--glassB);backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);box-shadow:var(--shadow),var(--hi)}
+.drawer,.sheet>div,.guide{background:light-dark(rgba(255,255,255,.78),rgba(36,34,43,.82))}
+.sheet{background:rgba(20,18,30,.18);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ch{align-items:center}
+.ch .sm{margin:0;white-space:nowrap}
+.hero .big{margin:14px 0 4px}
+.scn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:500;margin-left:4px;color:#1d1c22;background:var(--cA);color:#fff;vertical-align:1px}
+.scn.b{background:var(--cB);color:#1d1c22}
+/* 휘청일 확률 링 */
+.ring{position:relative;width:min(176px,100%);aspect-ratio:1;margin:8px auto 2px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .trk{stroke:var(--track)}
+.ring .val{stroke:var(--grn);stroke-dasharray:0 400;transition:stroke-dasharray .6s,stroke .3s}
+.ring.up .val{stroke:var(--red)}
+.pnum{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.pnum b{font-size:46px;line-height:1;font-weight:500;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.pnum div{display:grid;justify-items:end;gap:4px;padding-bottom:4px}.pnum small{font-size:11.5px;color:var(--mute)}
+.pnum span{font-size:12.5px;color:var(--mute);display:flex;gap:5px;align-items:center;font-variant-numeric:tabular-nums}
+.rin{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
+.rin b{font-size:38px;line-height:1;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rin small{font-size:11.5px;color:var(--mute)}
+.rin span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;display:flex;gap:5px;align-items:center;justify-content:center;margin-top:4px}
+.livecard .row3{margin-top:8px}
+
+/* ---------- 오른쪽 비교 패널: 접어 두었다가 누르면 펼침 */
+.right{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.frame.rclosed{--ir:20px}
+.frame.rclosed .right{transform:translateX(calc(100% + 48px));opacity:0;pointer-events:none}
+.frame.rclosed .right>*{pointer-events:none}
+.ptab{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:3;display:none;flex-direction:column;align-items:center;gap:2px;padding:10px 8px;border-radius:14px;font-size:12.5px;font-weight:500;cursor:pointer;color:var(--ink);
+  background:var(--glass);border:1px solid var(--glassB);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:var(--shadow),var(--hi)}
+.ptab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.frame.rclosed .ptab{display:flex}
+.ptab:hover{transform:translateY(-50%) translateX(-2px)}
+@media(max-width:1179px){.frame.rclosed .right{display:none}.ptab{display:none!important}}
+/* ---------- 설정 서랍과 안의 토글에 옅은 글래스 */
+.drawer{background:light-dark(rgba(255,255,255,.6),rgba(36,34,43,.68));backdrop-filter:blur(28px) saturate(1.35);-webkit-backdrop-filter:blur(28px) saturate(1.35)}
+.drawer .chips2,.drawer select,.drawer .info,.drawer .evs .btn{background:light-dark(rgba(255,255,255,.42),rgba(255,255,255,.06));border:1px solid var(--glassB);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--hi)}
+.drawer .chips2 button[aria-pressed=true],.drawer .evs .btn[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.drawer input[type=range]::-webkit-slider-runnable-track{box-shadow:inset 0 1px 1px rgba(30,20,50,.06)}
+.drawer input[type=range]::-webkit-slider-thumb{background:light-dark(rgba(255,255,255,.9),#2a2830);box-shadow:0 2px 6px rgba(30,20,50,.18)}
+
+/* ---------- 왼쪽: B가 A보다 얼마나 안전한지 — 얇은 세로 막대 두 묶음 (각자 눈금) */
+.vb2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vg{background:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.04));border-radius:12px;padding:10px 10px 8px}
+.vg h4{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--mute)}
+.vplot{display:flex;justify-content:center;align-items:flex-end;gap:22px;height:86px;border-bottom:1px solid var(--line)}
+.vcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.vcol b{font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.vcol i{display:block;width:10px;border-radius:4px 4px 0 0;min-height:2px;transition:height .6s}
+.vcol.a i{background:var(--cA)}.vcol.b i{background:var(--cB)}
+.vlab{display:flex;justify-content:center;gap:22px;font-size:11.5px;color:var(--mute);font-weight:500;margin-top:4px}.vlab span{width:30px;text-align:center}
+.sbig{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}
+.sbig b{font-size:52px;line-height:1;font-weight:500;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.sbig span{font-size:15px;color:var(--grn);font-weight:500}
+.sred{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;min-height:20px}.sred b{color:var(--ink);font-weight:500}
+.stk{display:grid;gap:10px;margin-top:14px}
+.sr{display:grid;grid-template-columns:14px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:12px}
+.sr>span{color:var(--mute);font-weight:500}.sr>b{text-align:right;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+.sbar{display:flex;gap:2px;height:14px;background:var(--track);border-radius:5px;overflow:hidden}
+.sbar i{display:block;height:100%;transition:width .6s}
+.sr.a .f{background:var(--cA)}.sr.a .n{background:color-mix(in srgb,var(--cA) 38%,transparent)}
+.sr.b .f{background:var(--cB)}.sr.b .n{background:color-mix(in srgb,var(--cB) 42%,transparent)}
+.skey{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:11.5px;color:var(--mute)}.skey span{display:flex;align-items:center;gap:5px}
+.skey i{width:10px;height:10px;border-radius:3px;background:color-mix(in srgb,var(--mute) 40%,transparent)}.skey i.f{background:var(--mute)}
+.skey .sm{margin-left:auto}
 </style>
 </head>
 <body>
-<header class="top">
-  <div>
-    <h1><i></i>KINDER FLOW</h1>
-    <p class="sub">어린이집 2층 공간에서 아이들이 계단을 오르내리고, 기다리고, 손잡이 레일을 쓰는 모습을 시뮬레이션합니다. 값을 바꾸면 동선이 바로 달라져요.</p>
-  </div>
-  <div class="chips">
-    <span class="chip">시각 <b id="cClock">오전 9:00</b></span>
-    <span class="chip">어린이 <b id="cKids">0명</b></span>
-    <span class="chip">선생님 <b id="cTeach">0명</b></span>
-    <span class="chip" id="cScenChip">시나리오 <b id="cScen">A · 일반 계단</b></span>
-  </div>
-</header>
-<main class="app">
-  <section class="left">
-    <div class="stage" id="stage">
-      <div class="ov tl">
-        <div class="seg" id="floorSeg"><button data-f="1F" aria-pressed="false">1층</button><button data-f="2F" aria-pressed="false">2층</button><button data-f="both" aria-pressed="true">전체</button></div>
-        <button class="vb" id="tJourney" aria-pressed="false">이동 경로</button>
-        <button class="vb" id="tHeat" aria-pressed="false">히트맵</button>
-      </div>
-      <div class="ov tr">
-        <button class="vb" id="tStair">계단 확대</button>
-        <button class="vb" id="zin" aria-label="확대">+</button>
-        <button class="vb" id="zout" aria-label="축소">−</button>
-        <button class="vb" id="zfit">맞춤</button>
-      </div>
-      <div class="ov bl"><div class="legend"><span><i style="background:#e2a400"></i>계단 상행</span><span><i style="background:#7f72b0"></i>계단 하행</span><span><i style="background:#f08a24"></i>미끄럼틀</span><span><i style="background:#f2c418;height:6px;width:10px;border-radius:3px"></i>손잡이</span></div></div>
+<main class="frame rclosed" id="frame">
+  <!-- 지도: 화면 전체를 채우고, 카드가 그 위에 떠 있어요 -->
+  <section class="stage" id="stage">
+    <div class="mid legend" id="legend"><div id="lgSafe" style="display:contents"><span><i style="background:#1d1c22;opacity:.55"></i>이동 방향</span><span><i style="background:#f2c418"></i>몸 방향 (일치)</span><span><i style="background:#e24a3a"></i>몸 방향 (틀어짐)</span><span><i style="background:rgba(226,74,58,.45);height:8px;width:12px;border-radius:2px"></i>위험한 단</span></div><div id="lgFlow" style="gap:12px;flex-wrap:wrap"><span><i style="background:#e2a400"></i>계단 상행</span><span><i style="background:#7f72b0"></i>계단 하행</span><span><i style="background:#f08a24"></i>미끄럼틀</span><span><i style="background:#f2c418;height:6px;width:10px;border-radius:3px"></i>손잡이</span></div></div>
+    <div class="mid alerts">
+      <div class="inc" id="inc" role="status" hidden><i></i><div id="incText"></div></div>
       <div class="banner" id="banner"><div id="bText"></div><div class="bar"><i id="bBar"></i></div></div>
-      <div class="tip" id="tip"></div>
+      <div class="toast" id="sToast" role="status"><div id="sText"></div><div class="tbtns"><button class="btn" id="sOther"></button><button class="btn" id="sClose">닫기</button></div></div>
     </div>
-    <div class="stats" id="stats"></div>
-    <div class="chart">
-      <h3>최근 5분: 계단 위 인원과 계단 대기 인원</h3>
-      <div class="lg"><span><i style="background:#d8a400"></i>계단 위</span><span><i style="background:#7f72b0"></i>대기</span></div>
-      <svg id="spark" preserveAspectRatio="none"></svg>
+    <div class="tip" id="tip"></div>
+    <div class="mid card glass who" id="who" hidden></div>
+    <div class="mid guide" id="guide" hidden>
+      <div class="gsteps"><span data-g="0">1 문제</span><span data-g="1">2 디자인</span><span data-g="2">3 비교</span></div>
+      <h3 id="gTitle"></h3><p id="gText"></p>
+      <div class="gbtns"><button class="btn" id="gSkip">건너뛰기</button><button class="btn pri" id="gNext"></button></div>
     </div>
   </section>
-  <aside class="panel">
-    <div class="card">
-      <h2>시뮬레이션 조절 <small>스페이스: 일시정지</small></h2>
-      <div class="row"><label for="childCount">어린이 수 <output id="o_childCount"></output></label><input type="range" id="childCount" min="1" max="50" step="1"></div>
-      <div class="row"><label for="teachers">선생님 수 <output id="o_teachers"></output></label><input type="range" id="teachers" min="0" max="5" step="1"></div>
-      <div class="row"><label for="walkSpeed">이동 속도 <output id="o_walkSpeed"></output></label><input type="range" id="walkSpeed" min="0.5" max="1.5" step="0.05"></div>
-      <div class="row"><label for="spawnRate">등장 빈도 <output id="o_spawnRate"></output></label><input type="range" id="spawnRate" min="4" max="60" step="1"></div>
-      <div class="row" style="margin-bottom:2px"><label>시뮬레이션 배속</label>
-        <div class="seg" id="speedSeg"><button data-s="0" aria-pressed="false">정지</button><button data-s="0.5" aria-pressed="false">0.5×</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button><button data-s="4" aria-pressed="false">4×</button></div>
+
+  <header class="top">
+    <div class="brand"><i></i>KINDER FLOW</div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center">
+      <div class="tabs" id="scenSeg" role="group" aria-label="지도에 보일 계단">
+        <button class="tab" data-sc="A" aria-pressed="true"><span class="sw a"></span>A — 일반 계단</button>
+        <button class="tab" data-sc="B" aria-pressed="false"><span class="sw b"></span>B — 손잡이 레일</button>
       </div>
+      <span class="live" id="liveTag">A·B 동시 실행 중 · <b id="cClock">0:00</b></span>
+    </div>
+    <div class="tr">
+      <span class="chip chipsTop">어린이 <b id="cKids">0명</b> · 선생님 <b id="cTeach">0명</b></span>
+      <button class="ic" id="gOpen" data-tip="처음 안내" aria-label="처음 안내 다시 보기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/></svg></button>
+      <button class="ic" id="panelBtn" data-tip="A·B 비교 패널" aria-label="A·B 비교 패널 열기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/></svg></button>
+      <button class="ic" id="setBtn" data-tip="시뮬레이션 설정" aria-label="시뮬레이션 설정" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="ic" id="reset" data-tip="처음부터" aria-label="처음부터 다시"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
+    </div>
+  </header>
+
+  <!-- 왼쪽: 지도 도구 -->
+  <nav class="tools" aria-label="지도 보기">
+    <button class="ic" id="tSafe" data-tip="안전 보기" aria-label="안전 보기" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></button>
+    <button class="ic" id="tJourney" data-tip="이동 경로" aria-label="이동 경로" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg></button>
+    <button class="ic" id="tHeat" data-tip="혼잡 히트맵" aria-label="혼잡 히트맵" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+    <hr>
+    <button class="ic" id="tStair" data-tip="계단 확대" aria-label="계단 확대"><svg viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg></button>
+    <button class="ic" id="zin" data-tip="확대" aria-label="확대"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ic" id="zout" data-tip="축소" aria-label="축소"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="ic" id="zfit" data-tip="전체 맞춤" aria-label="전체 맞춤"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </nav>
+
+  <!-- 왼쪽: 제목, 정밀 비교, 지금 보고 있는 계단 -->
+  <section class="left">
+    <div>
+      <h1>계단 안전성<br>비교</h1>
+    </div>
+    <div class="card glass">
+      <div class="ch"><h2>정밀 A/B 비교</h2><span class="sm" id="repSub"></span></div>
+      <button class="btn pri w" id="cmpOpen" style="margin-top:12px">리포트 만들기 ▾</button>
+    </div>
+    <div class="card glass safecard">
+      <div class="ch"><h2>B는 A보다</h2><span class="sm">휘청임 + 넘어짐</span></div>
+      <div class="sbig"><b id="sX">—</b><span id="sXu">더 안전</span></div>
+      <div class="sred" id="sRed"></div>
+      <div class="stk" id="sStk"></div>
+      <p class="sm" style="margin:6px 0 0;text-align:right">100회 이동당</p>
+    </div>
+  </section>
+
+  <!-- 아래: 배속, 층 -->
+  <div class="bottom">
+    <div class="seg" id="speedSeg" role="group" aria-label="시뮬레이션 배속"><button class="pg" data-s="0" aria-pressed="false" aria-label="정지">Ⅱ</button><button class="pg" data-s="0.5" aria-pressed="false">0.5×</button><button class="pg" data-s="1" aria-pressed="true">1×</button><button class="pg" data-s="2" aria-pressed="false">2×</button><button class="pg" data-s="4" aria-pressed="false">4×</button></div>
+    <span class="sep"></span>
+    <div class="seg" id="floorSeg" role="group" aria-label="층"><button class="pg" data-f="1F" aria-pressed="false">1층</button><button class="pg" data-f="2F" aria-pressed="false">2층</button><button class="pg" data-f="both" aria-pressed="true">전체</button></div>
+  </div>
+
+  <!-- 오른쪽: A vs B 안전성 비교 -->
+  <button class="ptab" id="panelTab" aria-label="A·B 비교 패널 열기"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>비교</button>
+  <aside class="right" aria-label="A와 B 안전성 비교">
+    <div class="card livecard">
+      <div class="ch"><h2>휘청일 확률 <span id="sScen" class="scn">A</span></h2><button class="go" id="focusBtn" aria-label="계단 확대"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      <div class="pnum"><b id="rPct">—</b><div><small>계단 1회 이동당</small><span id="rOther"></span></div></div>
+      <div class="row3"><div>계단 위<b id="lOn">0</b></div><div>몸 틀어짐<b id="lTw">0</b></div><div>보건실<b id="lNurse">0/4</b></div></div>
+      <button class="btn w" id="replay" style="margin-top:10px">넘어짐 재현</button>
+    </div>
+    <div class="card hero">
+      <div class="ch"><h2>A 대비 낙상 위험 감소</h2><button class="go" data-report aria-label="비교 리포트 열기"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="trk"/><circle cx="60" cy="60" r="50" class="val" id="hVal"/></svg>
+        <div class="rin"><b id="hBig">—</b><small id="hBigSub"></small></div></div>
+      <div id="hBars"></div>
     </div>
     <div class="card">
-      <h2>이벤트</h2>
-      <div class="evs">
-        <button class="btn" id="ev_lunch" aria-pressed="false">점심시간<small>1층 식사 공간</small></button>
-        <button class="btn" id="ev_story" aria-pressed="false">이야기 시간<small>2층 독서 공간</small></button>
-        <button class="btn" id="ev_home" aria-pressed="false">하원 준비<small>1층 출입구 앞</small></button>
-      </div>
-      <p class="note">모든 아이가 한곳으로 모이면서 계단에 몰리는 상황을 만듭니다. 다 모이면 잠시 머문 뒤 자유 놀이로 돌아가고, 다 모이는 데 걸린 시간을 기록해요. 같은 버튼을 다시 누르면 끝납니다.</p>
-      <div id="evLog"></div>
+      <div class="ch"><h2>실제로 일어난 일</h2><span class="sm" id="dSub"></span></div>
+      <div class="drow"><span>A</span><div class="dots a" id="dA"></div><b id="dAn">0회</b></div>
+      <div class="drow"><span>B</span><div class="dots b" id="dB"></div><b id="dBn">0회</b></div>
+      <div class="dkey"><span><i class="f"></i>넘어짐</span><span><i></i>휘청였지만 버팀</span></div>
+      <div id="dBlock"></div>
+      <div id="dNurse"></div>
     </div>
     <div class="card">
-      <h2>시나리오 <small>같은 조건으로 비교</small></h2>
-      <div class="seg" id="scenSeg" style="display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px"><button data-sc="A" aria-pressed="true">A · 일반 계단</button><button data-sc="B" aria-pressed="false">B · 손잡이 레일</button></div>
-      <div id="prodBox">
-        <div class="grid2">
-          <div class="row"><label for="pSide">레일 위치</label><select id="pSide"></select></div>
-          <div class="row"><label for="pHandles">레일당 손잡이 <output id="o_pHandles"></output></label><input type="range" id="pHandles" min="1" max="8" step="1"></div>
-        </div>
-        <div class="row"><label for="pCall">접힌 손잡이 이동 속도 (귀환·호출) <output id="o_pCall"></output></label><input type="range" id="pCall" min="0.2" max="2" step="0.1"></div>
-        <div class="row"><label for="pUp">손잡이로 오를 때 속도 <output id="o_pUp"></output></label><input type="range" id="pUp" min="0.8" max="1.5" step="0.05"></div>
-        <div class="row"><label for="pDown">손잡이로 내려갈 때 속도 <output id="o_pDown"></output></label><input type="range" id="pDown" min="0.8" max="1.5" step="0.05"></div>
-        <p class="note">레일이 있는 쪽 레인을 쓰는 아이는 반드시 손잡이를 잡고 이동합니다. 펼친 손잡이는 아이와 함께 주 레일을 따라 오르내리고, 다 쓴 손잡이는 접혀서 벽 쪽 귀환 트랙을 따라 원래 자리로 스스로 돌아가요. 두 트랙의 위치가 달라서 서로 막지 않습니다. 내 쪽에 손잡이가 없으면 줄 맨 앞 아이가 호출 버튼을 누르고 줄 전체가 기다려요.</p>
-      </div>
-      <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:12px">
-        <select id="cmpDur" style="width:auto"><option value="300">5분</option><option value="600" selected>10분</option><option value="1200">20분</option></select>
-        <button class="btn pri" id="cmpRun">A/B 비교 실행</button>
-      </div>
-      <label class="tg"><input type="checkbox" id="cmpEv" checked>비교 중에 이야기 시간·점심시간 포함</label>
-      <div class="prog" id="cmpProg"><i></i></div>
-      <div id="cmpOut"></div>
+      <div class="ch"><h2>누적 예상 휘청임</h2><div class="lg"><span><i class="sw a"></i>A</span><span><i class="sw b"></i>B</span></div></div>
+      <div class="chartbox"><svg id="cum" role="img" aria-label="A와 B의 누적 예상 휘청임 추이"></svg><div class="ctip" id="cumTip"></div></div>
     </div>
     <div class="card">
-      <h2>계단</h2>
-      <div class="row"><label for="stairWidth">계단 폭 <output id="o_stairWidth"></output></label><input type="range" id="stairWidth" min="1" max="2.4" step="0.1"></div>
-      <div class="row"><label for="riser">단 높이 <output id="o_riser"></output></label><input type="range" id="riser" min="0.13" max="0.18" step="0.005"></div>
-      <div class="row"><label for="stairCap">계단 동시 이용 제한 <output id="o_stairCap"></output></label><input type="range" id="stairCap" min="2" max="24" step="1"></div>
-      <div class="info" id="stairInfo"></div>
-      <p class="note">폭과 단 높이를 바꾸면 공간을 다시 짓고 처음부터 시작합니다.</p>
+      <div class="ch"><h2>가장 위험한 단 <span class="sm">100회당</span></h2></div>
+      <div id="stepBars"><p class="note">데이터 모으는 중…</p></div>
     </div>
     <div class="card">
-      <h2>유저 저니</h2>
-      <div id="who"><p class="note" style="margin:0">지도에서 아이를 누르면 지나온 길이 노란 선(상행)과 보라 선(하행)으로 표시되고, 방문 순서와 구역별 머문 시간이 나옵니다.</p></div>
+      <div class="ch"><h2>안전의 대가: 시간</h2></div>
+      <div id="tBars"></div>
     </div>
-    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center"><p class="note" style="margin:0">공간 배치와 행동 규칙은 예시 값입니다.</p><button class="btn" id="reset">처음부터</button></div>
   </aside>
+
+  <!-- 설정 서랍 -->
+  <div class="drawer" id="drawer" role="dialog" aria-label="시뮬레이션 설정">
+    <div class="ch"><h2 style="font-size:17px">시뮬레이션 설정</h2><button class="go" id="setClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="sm">A와 B에 똑같이 적용돼요. 스페이스: 일시정지</p>
+    <h3>아이들</h3>
+    <div class="row"><label for="childCount">어린이 수 <output id="o_childCount"></output></label><input type="range" id="childCount" min="1" max="50" step="1"></div>
+    <div class="row"><label for="teachers">선생님 수 <output id="o_teachers"></output></label><input type="range" id="teachers" min="0" max="5" step="1"></div>
+    <div class="row"><label for="walkSpeed">이동 속도 <output id="o_walkSpeed"></output></label><input type="range" id="walkSpeed" min="0.5" max="1.5" step="0.05"></div>
+    <div class="row"><label for="spawnRate">등장 빈도 <output id="o_spawnRate"></output></label><input type="range" id="spawnRate" min="4" max="60" step="1"></div>
+    <div class="row"><label>아이 나이 (만)</label>
+      <div class="chips2" id="ageSeg"><button data-a="mix" aria-pressed="true">섞임</button><button data-a="3" aria-pressed="false">3세</button><button data-a="4" aria-pressed="false">4세</button><button data-a="5" aria-pressed="false">5세</button><button data-a="6" aria-pressed="false">6세</button></div>
+    </div>
+    <h3>이벤트 <span style="font-weight:400">· 모두 한곳으로 모여 계단이 붐벼요</span></h3>
+    <div class="evs">
+      <button class="btn" id="ev_lunch" aria-pressed="false">점심시간<small>1층 식사 공간</small></button>
+      <button class="btn" id="ev_story" aria-pressed="false">이야기 시간<small>2층 독서 공간</small></button>
+      <button class="btn" id="ev_home" aria-pressed="false">하원 준비<small>1층 출입구 앞</small></button>
+    </div>
+    <div id="evLog"></div>
+    <h3>B · 손잡이 레일</h3>
+    <div class="grid2">
+      <div class="row"><label for="pSide">레일 위치</label><select id="pSide"></select></div>
+      <div class="row"><label for="pHandles">레일당 손잡이 <output id="o_pHandles"></output></label><input type="range" id="pHandles" min="1" max="8" step="1"></div>
+    </div>
+    <div class="row"><label for="pCall">접힌 손잡이 이동 속도 <output id="o_pCall"></output></label><input type="range" id="pCall" min="0.2" max="2" step="0.1"></div>
+    <div class="row"><label for="pUp">손잡이로 오를 때 속도 <output id="o_pUp"></output></label><input type="range" id="pUp" min="0.8" max="1.5" step="0.05"></div>
+    <div class="row"><label for="pDown">손잡이로 내려갈 때 속도 <output id="o_pDown"></output></label><input type="range" id="pDown" min="0.8" max="1.5" step="0.05"></div>
+    <p class="note">레일 쪽 레인의 아이는 손잡이를 밀며 이동해요. 다 쓴 손잡이는 접혀서 귀환 트랙으로 돌아가고, 내 쪽에 손잡이가 없으면 줄 맨 앞 아이가 호출 버튼을 눌러요.</p>
+    <h3>계단</h3>
+    <div class="row"><label for="stairWidth">계단 폭 <output id="o_stairWidth"></output></label><input type="range" id="stairWidth" min="1" max="2.4" step="0.1"></div>
+    <div class="row"><label for="riser">단 높이 <output id="o_riser"></output></label><input type="range" id="riser" min="0.13" max="0.18" step="0.005"></div>
+    <div class="row"><label for="stairCap">계단 동시 이용 제한 <output id="o_stairCap"></output></label><input type="range" id="stairCap" min="2" max="24" step="1"></div>
+    <div class="info" id="stairInfo"></div>
+    <p class="note">폭·단 높이·손잡이 개수·레일 위치를 바꾸면 A와 B를 함께 처음부터 다시 시작해요. 공간 배치와 행동 규칙은 예시 값입니다.</p>
+  </div>
+
+  <!-- 정밀 비교 리포트 -->
+  <div class="sheet" id="sheet" hidden>
+    <div role="dialog" aria-label="정밀 A/B 비교 리포트">
+      <div class="ch"><div><h2 style="font-size:19px">정밀 A/B 비교 리포트</h2><p class="sm">지금 설정 그대로, 같은 랜덤 시드로 A와 B를 처음부터 따로 돌려요.</p></div><button class="go" id="sheetClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="cols">
+        <div>
+          <div class="ctl">
+            <select id="cmpDur" style="width:auto"><option value="300">5분</option><option value="600" selected>10분</option><option value="1200">20분</option></select>
+            <button class="btn pri" id="cmpRun">A/B 비교 실행</button>
+          </div>
+          <label class="tg"><input type="checkbox" id="cmpEv" checked>비교 중에 이야기 시간·점심시간 포함</label>
+          <div class="prog" id="cmpProg"><i></i></div>
+          <div id="cmpOut"></div>
+        </div>
+        <div>
+          <button class="btn w" id="swRun">손잡이 개수별 안전·효율 그래프</button>
+          <div class="prog" id="swProg"><i></i></div>
+          <div id="swOut"><p class="note">A와 손잡이 1·2·3·4·6·8개를 같은 조건으로 돌려, 시간당 통과 인원(가로)과 예상 휘청임(세로)을 점으로 찍어요.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </main>
 <script type="module">
 
@@ -303,6 +603,49 @@ function railY(stair, s) {
   return S.N * r + h;
 }
 
+// ---- safety.js
+// KINDER FLOW — 계단 안전 모델 (휘청임·넘어짐)
+// 아래 값은 모두 "가정값"입니다. 실제로 관찰하거나 시제품으로 테스트한 결과가 생기면 이 파일의 숫자만 바꾸면 됩니다.
+
+const SAFETY = {
+  base: 0.002,                 // 계단 한 단을 지날 때 휘청일 기본 확률 (지지 없이, 만 5세, 오르기)
+  // 손으로 몸을 어떻게 받치고 있는지에 따른 배율
+  //  none   : 아무것도 안 잡음 (발 2점 지지)
+  //  wall   : 어른 높이 벽 난간을 잡으려고 몸을 옆으로 틂 (3점 지지지만 몸·시선·이동 방향이 어긋남)
+  //  handle : 앞의 손잡이를 밀며 이동 (3점 지지 + 세 방향이 한 방향)
+  support: { none: 1.0, wall: 0.8, handle: 0.35 },
+  recover: { none: 0.7, wall: 0.82, handle: 0.97 },   // 휘청였을 때 넘어지지 않고 버틸 확률
+  speed: { none: 0.82, wall: 0.74, handle: 1.0 },     // 계단 속도 배율 (조심조심 걷기, 옆으로 게걸음)
+  down: 1.6,                   // 내려갈 때
+  crowd: 1.4,                  // 앞사람과 너무 가까움 (0.75m 이내)
+  pass: 1.5,                   // 반대 방향 아이와 스치며 지나감
+  stop: 6,                     // 갑자기 멈춰 설 때 (그 순간 한 번 판정, 기본 확률의 배수)
+  edge: 1.35,                  // 계단 첫 단·마지막 단, 중간 참 방향 전환 부분
+  age: { 3: 1.8, 4: 1.35, 5: 1.0, 6: 0.85 },          // 만 나이별 배율
+  wallReach: { 3: 0.3, 4: 0.5, 5: 0.7, 6: 0.85 },     // 벽 난간(높이 850mm)을 잡고 가는 아이 비율
+  twistWall: [30, 55],         // 벽 난간을 잡을 때 몸이 틀어지는 각도 범위 (도)
+  wobbleTime: 0.9,             // 휘청여서 멈추는 시간 (초)
+  fallTime: 5,                 // 넘어져서 일어나기까지 (초)
+  markLife: 14,                // 화면에 '넘어질 뻔한 자리' 표시가 남는 시간 (초)
+  heatFull: 0.6                // 히트맵에서 가장 진한 빨강 = 그 단을 100번 지날 때 예상 휘청임 0.6회
+};
+
+const SUPPORT_NAME = { none: '손 지지 없음', wall: '벽 난간 잡음 (몸 틀어짐)', handle: '손잡이 밀며 이동' };
+
+// 계단 위치 s(m)를 단 번호로. 0..N-1 = 아래부터 단, N = 중간 참
+function stepKey(S, s) {
+  if (s < 0) return 0;
+  if (s < S.F1) return Math.min(S.n1 - 1, Math.floor(s / S.T));
+  if (s < S.F1 + S.L) return S.N;
+  return Math.min(S.N - 1, S.n1 + Math.floor((s - S.F1 - S.L) / S.T));
+}
+function stepName(S, k) {
+  if (k === S.N) return '중간 참 (방향 전환)';
+  if (k < S.n1) return k === 0 ? '1층 첫 단' : `1층에서 ${k + 1}번째 단`;
+  return k === S.N - 1 ? '2층 바로 앞 마지막 단' : `중간 참 위 ${k - S.n1 + 1}번째 단`;
+}
+function isEdgeStep(S, k) { return k === 0 || k === S.N - 1 || k === S.N || k === S.n1 - 1 || k === S.n1; }
+
 // ---- sim.js
 // KINDER FLOW — 시뮬레이션 엔진 (화면과 분리된 순수 로직, 단위: m, 초)
 // 브라우저(view.js·app.js)와 node 테스트(test.mjs)가 같은 코드를 씁니다.
@@ -321,20 +664,25 @@ const CONFIG = {
   actDur: { toy: [10, 28], read: [16, 40], rest: [8, 20], slideStay: [2, 4], wc: [6, 12] },
   needEvery: [420, 900],                      // 화장실에 가고 싶어지는 간격 (시뮬레이션 초)
   entrance: { x: 1.6, zIn: 10.2, zOut: 11.7 },
-  slide: { x: 13.7, zTop: 5.0, zEnd: 9.0, land: { x: 13.7, z: 9.5 } }
+  slide: { x: 13.7, zTop: 5.0, zEnd: 9.0, land: { x: 13.7, z: 9.5 } },
+  // 보건실: 넘어진 아이는 선생님과 함께 와서 치료를 받고 나감 (값은 예시)
+  nurse: { cap: 4, treat: [40, 80], liftTime: 2.5, escortSpeed: 0.22, rushWalk: 1.35, selfWait: 8,
+    spots: [[8.9, 1.25], [9.5, 1.25], [8.9, 2.25], [9.5, 2.25]], wait: [[9.2, 4.25], [8.7, 4.25], [9.7, 4.25], [10.2, 4.25]] }
 };
 
 const DEFAULTS = {
   childCount: 24, teachers: 2, walkSpeed: 1.0, spawnRate: 20, simSpeed: 1,
   dist: { stair: 30, slide: 15, read: 15, toy: 25, rest: 15 }, // stair = 다른 층 공간으로 옮겨 갈 의향(%), 나머지 = 활동 선호도
   stairWidth: 1.6, riser: 0.15, stairCap: 14,
+  age: 'mix',                                 // 'mix' = 만 3~6세 섞임, 또는 3·4·5·6
   scenario: 'A', product: { ...PRODUCT_DEFAULTS }, seed: 20261130
 };
 
 const STATES = {
   spawn: '등장', walking: '이동', waiting: '대기', climbing: '계단 오르기', descending: '계단 내려가기',
   playing: '놀이', reading: '독서', sliding: '미끄럼틀', idle: '휴식', restroom: '화장실', leaving: '귀가',
-  grabbing: '손잡이 잡는 중', crafting: '만들기 활동', eating: '점심 먹기', listening: '이야기 듣기', lining: '하원 줄서기', supervising: '아이들 돌보기'
+  grabbing: '손잡이 잡는 중', wobbling: '휘청임', fallen: '넘어짐', crafting: '만들기 활동', eating: '점심 먹기', listening: '이야기 듣기', lining: '하원 줄서기', supervising: '아이들 돌보기',
+  rescuing: '넘어진 아이에게 가는 중', helping: '아이 일으키기', escorting: '아이와 보건실로', helped: '선생님과 보건실로', treated: '보건실 치료', treating: '보건실에서 치료', nwait: '보건실 자리 기다림'
 };
 
 const EVENTS = {
@@ -350,7 +698,6 @@ const ACTIVITIES = {
   rest1: { act: 'rest',  pref: 'rest',  dur: [40, 100],  energy: 0.35,  doing: ['쿠션에 기대 쉬기', '친구와 이야기하기', '물 마시기'] },
   read:  { act: 'read',  pref: 'read',  dur: [80, 200],  energy: 0.10,  doing: ['그림책 보기', '책 고르기', '친구와 같이 책 보기'] },
   block: { act: 'toy',   pref: 'block', dur: [90, 200],  energy: -0.08, doing: ['블록 쌓기', '기찻길 만들기', '성 만들기'] },
-  rest2: { act: 'rest',  pref: 'rest',  dur: [40, 100],  energy: 0.35,  doing: ['창밖 구경하기', '누워서 쉬기', '친구와 이야기하기'] },
   slide: { act: 'toy',   pref: 'slide', dur: [3, 8],     energy: 0,     doing: ['미끄럼틀 타기'] }
 };
 const PREF_KEYS = ['toy', 'craft', 'block', 'read', 'rest', 'slide'];
@@ -390,7 +737,7 @@ function buildWorld(P) {
     Z('slide', '미끄럼틀', 0, 12.4, 7.0, 15.6, 10.7, 'slide', 6),
     Z('read', '독서 공간', 1, 0.6, 0.6, 4.6, 4.4, 'read', 8),
     Z('block', '블록 놀이', 1, 4.9, 0.6, 8.2, 4.4, 'toy', 8),
-    Z('rest2', '휴식 공간 2F', 1, 8.5, 0.6, 9.9, 3.6, 'rest', 4),
+    Z('nurse', '보건실', 1, 8.5, 0.6, 9.9, 3.6, 'nurse', CONFIG.nurse.cap),
     Z('wc', '화장실', 1, 12.9, 0.6, 15.6, 3.6, 'wc', 4)
   ];
   const B = (f, x1, z1, x2, z2, h, kind, col, y0 = 0) => ({ f, x1, z1, x2, z2, h, kind, col, y0 });
@@ -404,7 +751,6 @@ function buildWorld(P) {
     B(0, 13.3, 5.0, 14.1, 8.7, 0.0, 'chute', 'Y'),
     B(1, 0.6, 0.06, 4.6, 0.45, 1.2, 'shelf', 'W'),
     B(1, 5.6, 1.4, 6.1, 1.9, 0.6, 'block', 'Y'), B(1, 7.0, 2.6, 7.4, 3.0, 0.9, 'block', 'L'), B(1, 6.4, 3.3, 6.8, 3.7, 0.4, 'block', 'W'),
-    B(1, 8.6, 0.35, 9.8, 0.85, 0.4, 'bench', 'L'),
     B(1, 12.95, 0.06, 13.01, 1.1, 1.1, 'stallwall', 'W'), B(1, 13.82, 0.06, 13.88, 1.1, 1.1, 'stallwall', 'W'), B(1, 14.69, 0.06, 14.75, 1.1, 1.1, 'stallwall', 'W'), B(1, 15.5, 0.06, 15.56, 1.1, 1.1, 'stallwall', 'W'),
     B(1, 15.05, 1.6, 15.55, 3.2, 0.55, 'sink', 'W'),
     B(1, 0, 4.94, xTop, 5.0, 0.9, 'rail', 'R'), B(1, C.platX2, 4.94, 13.3, 5.0, 0.9, 'rail', 'R'), B(1, 14.1, 4.94, 16, 5.0, 0.9, 'rail', 'R'),
@@ -417,7 +763,7 @@ function buildWorld(P) {
   const qDownPts = [[qx, downZ], [qx, 4.55], [qx, 0.9], [qx + 0.6, 0.9], [qx + 0.6, 4.3], [qx + 1.2, 4.3], [qx + 1.2, 0.9]];
   const qSlidePts = [[C.slide.x, 4.55], [15.4, 4.55], [15.4, 3.85]];
   const stairArea = [{ f: 0, x1: 1.2, z1: zIn, x2: x0, z2: Math.min(8.2, zOut + 1.2) }, { f: 1, x1: xTop, z1: 2.6, x2: C.platX2, z2: zOut }];
-  return { W: C.W, D: C.D, FH, stair, zones, furniture, seats, qUpPts, qDownPts, qSlidePts, stairArea, platform: { x1: xTop, x2: C.platX2, z1: 5.0, z2: zOut } };
+  return { W: C.W, D: C.D, FH, stair, zones, furniture, seats, nurseSeats: C.nurse.spots, qUpPts, qDownPts, qSlidePts, stairArea, platform: { x1: xTop, x2: C.platX2, z1: 5.0, z2: zOut } };
 }
 
 /* ------------------------------------------------------------------ nav grid */
@@ -509,6 +855,7 @@ class Sim {
       P.product = { ...P.product, ...value }; if (rebuild) this.reset();
     }
     else if (key === 'stairWidth' || key === 'riser' || key === 'scenario' || key === 'seed') { P[key] = value; this.reset(); }
+    else if (key === 'age') { P.age = value; const r = mulberry32(P.seed + 7); for (const a of this.agents) if (a.kind === 'kid') a.age = value === 'mix' ? 3 + Math.floor(r() * 4) : +value; }
     else P[key] = value;
   }
   reset() {
@@ -527,6 +874,11 @@ class Sim {
     this.ev = null; this.evLog = [];
     this.met = { waits: [], stairTimes: [], stairTimesH: [], stairTimesN: [], passes: [], up: 0, down: 0, encounters: 0, encKeys: new Set(), entries: 0,
       handleTries: 0, handleUses: 0, calls: 0, returns: 0, gaveUp: 0, handleWaits: [], handleTravel: 0, densSamples: [], slideDescents: 0, stairDescents: 0, onStairSamples: [] };
+    // 안전 기록
+    this.srng = mulberry32(P.seed ^ 0x5afe);
+    this.marks = [];
+    this.rescues = []; this.nurseUse = new Array(CONFIG.nurse.cap).fill(null); this.frozen = false;
+    this.safe = { rescues: 0, respT: [], nurseVisits: 0, near: 0, falls: 0, nearSteps: {}, fallSteps: {}, riskSum: {}, riskN: {}, expTotal: 0, expFall: 0, dist: { none: 0, wall: 0, handle: 0 }, stairT: 0, twistT: 0, fallBlock: 0, trips: 0, tripsSafe: 0 };
     this.history = [];
     this.namePool = NAMES.slice();
     this.spots = this.makeSpots();
@@ -553,7 +905,7 @@ class Sim {
 
   newAgent(kind) {
     const T = kind === 'teacher';
-    return { id: this.uid++, kind, name: T ? '' : this.pickName(), age: 4 + Math.floor(this.rng() * 4), size: T ? 1 : this.rand(0.9, 1.06), spd: T ? this.rand(0.95, 1.05) : this.rand(0.85, 1.15),
+    return { id: this.uid++, kind, name: T ? '' : this.pickName(), age: this.pickAge(), size: T ? 1 : this.rand(0.9, 1.06), spd: T ? this.rand(0.95, 1.05) : this.rand(0.85, 1.15),
       tone: TONES[Math.floor(this.rng() * TONES.length)], hair: HAIR[Math.floor(this.rng() * HAIR.length)],
       f: 0, x: 0, z: 0, y: 0, hd: Math.PI, mode: 'floor', state: 'spawn', plan: [], cur: null, path: null, pi: 0,
       journey: [], trail: [], trT: 0, up: 0, down: 0, slides: 0, dwell: {}, leader: null, follower: null, destZone: null, crowd: 1, avoiding: false,
@@ -561,6 +913,7 @@ class Sim {
       need: this.rand(...CONFIG.needEvery), handle: null, rail: null, wantHandle: false,
       pref: T ? null : this.makePrefs(), energy: this.rand(0.6, 1), recent: [], resume: null, doing: '' };
   }
+  pickAge() { const g = this.P.age; return g === 'mix' ? 3 + Math.floor(this.rng() * 4) : +g; }
   makePrefs() { // 아이마다 다른 성격: 좋아하는 활동 하나는 특히 더 좋아함
     const p = {}; for (const k of PREF_KEYS) p[k] = this.rand(0.4, 1.6);
     p[PREF_KEYS[Math.floor(this.rng() * PREF_KEYS.length)]] *= 2.2; return p;
@@ -639,7 +992,7 @@ class Sim {
     const role = TEACHER_ROLE[a.role % 5], ev = this.ev;
     if (ev && a.role === 0) { const c = this.spots[ev.type + 'Center']; return this.planZone(a, this.zone(EVENTS[ev.type].zone), 'sup', false, freeNear(this.nav[c.f], c.x, c.z + 0.3, this.rng)); }
     if (role.stair) { const S = this.world.stair, z = this.zone('toy1'); return this.planZone(a, { ...z, f: 0, id: 'toy1' }, 'sup', false, { x: S.x0 + 0.7, z: Math.min(7.9, S.zOut + 0.55) }); }
-    const zs = this.world.zones.filter(z => z.f === role.f && z.kind !== 'wc' && z.kind !== 'entrance');
+    const zs = this.world.zones.filter(z => z.f === role.f && z.kind !== 'wc' && z.kind !== 'entrance' && z.kind !== 'nurse');
     let z = zs[Math.floor(this.rng() * zs.length)];
     if (this.rng() < 0.65 && this.zc) { let m = -1; for (const q of zs) if ((this.zc[q.id] || 0) > m) { m = this.zc[q.id] || 0; z = q; } }
     const p = { x: this.rand(z.x1 + 0.2, z.x2 - 0.2), z: z.f === 1 ? Math.min(4.5, z.z2 + 0.1) : z.z2 + 0.35 };
@@ -653,10 +1006,10 @@ class Sim {
     const E = EVENTS[type];
     this.ev = { type, name: E.name, phase: 'gather', t0: this.time, hold: E.hold, holdT: E.hold, free: this.spots[type].slice(), joined: 0, arrived: 0, gatherTime: null };
     for (const a of this.agents) if (a.kind === 'kid' && !a.leaving) this.joinEvent(a);
-    for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0) { this.endStepSilently(a); this.chooseNext(a); }
+    for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0 && !a.resc) { this.endStepSilently(a); this.chooseNext(a); }
   }
   joinEvent(a) {
-    const ev = this.ev; if (!ev || a.evJoined) return;
+    const ev = this.ev; if (!ev || a.evJoined || a.injured) return;
     const st = a.cur;
     if (a.mode !== 'floor' || (st && (st.k === 'enter' || st.k === 'exit' || (st.k === 'slide' && st.ph === 'slide')))) { a.pendingEvent = true; return; }
     a.evJoined = true; a.evArr = false; ev.joined++;
@@ -677,7 +1030,7 @@ class Sim {
     this.evLog.push({ type: ev.type, name: ev.name, gatherTime: ev.gatherTime, joined: ev.joined, arrived: ev.arrived });
     this.ev = null;
     for (const a of this.agents) { a.evJoined = false; a.pendingEvent = false; if (a.cur && a.cur.k === 'act' && a.cur.act === 'event') { a.cur.t = 0; a.delay = this.rand(0, 2); } }
-    for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0) { this.endStepSilently(a); this.chooseNext(a); }
+    for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0 && !a.resc) { this.endStepSilently(a); this.chooseNext(a); }
   }
   eventTick(dt) {
     const ev = this.ev; if (!ev) return;
@@ -692,19 +1045,19 @@ class Sim {
     else if (st.k === 'act') {
       st.t = st.dur; st.mt = this.rand(1, 4); st.home = { x: a.x, z: a.z };
       const ev = this.ev;
-      a.state = st.act === 'craft' ? 'crafting' : st.act === 'read' ? 'reading' : st.act === 'rest' ? 'idle' : st.act === 'wc' ? 'restroom' : st.act === 'sup' ? 'supervising'
+      a.state = st.act === 'craft' ? 'crafting' : st.act === 'read' ? 'reading' : st.act === 'rest' ? 'idle' : st.act === 'wc' ? 'restroom' : st.act === 'sup' ? 'supervising' : st.act === 'treat' ? 'treated' : st.act === 'care' ? 'treating' : st.act === 'nwait' ? 'nwait'
         : st.act === 'event' ? ({ eat: 'eating', listen: 'listening', line: 'lining' })[EVENTS[ev ? ev.type : 'home'].act] : 'playing';
       if (st.act === 'event' && ev && !a.evArr) { a.evArr = true; ev.arrived++; }
       if (st.act === 'event' && ev) { const c = this.spots[ev.type + 'Center']; a.hd = Math.atan2(c.x - a.x, c.z - a.z); }
       if (a.kind === 'kid') { a.journey.push({ zone: st.act === 'event' ? 'ev:' + (ev ? ev.type : '') : st.zone, t0: this.time, t1: null }); a.lastZone = st.zone;
-        const A = ACTIVITIES[st.zone]; a.doing = st.act === 'wc' ? '화장실 다녀오기' : A && st.act === A.act ? A.doing[Math.floor(this.rng() * A.doing.length)] : '';
+        const A = ACTIVITIES[st.zone]; a.doing = st.act === 'wc' ? '화장실 다녀오기' : st.act === 'treat' ? '보건실에서 치료 받기' : st.act === 'nwait' ? '보건실 자리 기다리기' : A && st.act === A.act ? A.doing[Math.floor(this.rng() * A.doing.length)] : '';
         if (A && st.act === A.act && a.recent[0] !== st.zone) { a.recent.unshift(st.zone); a.recent.length = Math.min(a.recent.length, 3); } }
     }
     else if (st.k === 'stair') { st.q = st.dir === 'up' ? this.qUp : this.qDown; st.ph = 'approach'; st.retarget = 0; a.state = a.leaving ? 'leaving' : 'walking'; st.hd = false; this.retargetQueue(a, st); }
     else if (st.k === 'slide') { st.ph = 'approach'; st.retarget = 0; a.state = 'walking'; this.retargetSlide(a, st); }
     else if (st.k === 'exit') { a.state = 'leaving'; st.tx = a.x; st.tz = CONFIG.entrance.zOut + 0.3; }
   }
-  closeJourney(a) { const st = a.cur; if (st && st.k === 'act') { if (st.act === 'wc') a.need = this.rand(...CONFIG.needEvery);
+  closeJourney(a) { const st = a.cur; if (st && st.k === 'act') { if (st.act === 'wc') a.need = this.rand(...CONFIG.needEvery); if (st.act === 'treat') this.endTreatment(a);
       const A = ACTIVITIES[st.zone]; if (a.kind === 'kid' && A && st.act === A.act) { a.energy = Math.min(1, Math.max(0, a.energy + A.energy * (st.dur - Math.max(0, st.t)) / 60)); if (a.need <= 0 && st.t > 15) a.resume = { zone: st.zone, left: st.t }; }
       a.doing = ''; const j = a.journey[a.journey.length - 1]; if (j && j.t1 === null) { j.t1 = this.time; a.dwell[j.zone] = (a.dwell[j.zone] || 0) + (j.t1 - j.t0); } } }
   endStep(a) { this.closeJourney(a); a.cur = null; if (a.pendingEvent && this.ev) { a.pendingEvent = false; this.joinEvent(a); if (a.cur || a.plan.length) return; } if (a.plan.length) this.startStep(a, a.plan.shift()); else if (!a.gone) this.chooseNext(a); }
@@ -772,7 +1125,7 @@ class Sim {
   /* ---------- stair */
   laneOK(l, dir) {
     const S = this.world.stair;
-    if (this.onStair.length >= this.P.stairCap) return false;
+    if (this.frozen || this.onStair.length >= this.P.stairCap) return false;   // 넘어진 아이가 계단에 있으면 아무도 새로 오르지 않음
     if (l.dir !== 'both' && l.dir !== dir) return false;
     if (S.nL === 1) { if (this.onStair.some(b => b.dir !== dir)) return false; if (this.flow.yieldTo && this.flow.yieldTo !== dir) return false; }
     const entryS = dir === 'up' ? 0 : S.run;
@@ -790,10 +1143,43 @@ class Sim {
     a.mode = 'stair'; a.dir = st.dir; a.lane = lane; a.s = st.dir === 'up' ? Math.min(0, a.x - S.x0) : Math.max(S.run, a.x - S.x0); a.stairT0 = this.time;
     a.state = st.dir === 'up' ? 'climbing' : 'descending'; a.waitKind = null;
     if (a.handle) a.handle.state = 'held';
+    this.assignSupport(a);
     this.onStair.push(a); if (a.kind === 'kid') this.met.entries++;
     if (S.nL === 1 && this.flow.dir !== st.dir) { this.flow.dir = st.dir; this.flow.start = this.time; this.flow.yieldTo = null; }
     st.ph = 'onstair';
     if (a.kind === 'kid') a.journey.push({ zone: 'stair', dir: st.dir, handle: !!a.handle, t0: this.time, t1: null });
+  }
+  // 계단에 오를 때 손으로 무엇을 잡고 갈지 정함
+  assignSupport(a) {
+    const S = this.world.stair; a.wob = 0; a.fall = 0; a.prevV = 0; a.wasHold = false; a.stepK = stepKey(S, a.s); a.twSide = 0; a.twist = 0; a.tripStumble = false;
+    if (a.kind !== 'kid') { a.sup = 'wall'; return; }
+    if (a.handle) { a.sup = 'handle'; return; }
+    const railed = new Set(this.rails.map(r => r.side)), sides = [];
+    if (a.lane.i === 0 && !railed.has('inner')) sides.push(-1);
+    if (a.lane.i === S.nL - 1 && !railed.has('outer')) sides.push(1);
+    if (sides.length && this.srng() < SAFETY.wallReach[a.age]) { a.sup = 'wall'; a.twSide = sides[Math.floor(this.srng() * sides.length)]; a.twist = SAFETY.twistWall[0] + this.srng() * (SAFETY.twistWall[1] - SAFETY.twistWall[0]); }
+    else a.sup = 'none';
+  }
+  // 휘청임 판정
+  rollStumble(a, extra, lg) {
+    const S = this.world.stair, k = a.stepK;
+    const p = SAFETY.base * SAFETY.support[a.sup] * SAFETY.age[a.age] * (a.dir === 'down' ? SAFETY.down : 1) * (lg < 0.75 ? SAFETY.crowd : 1) * (a.avoiding ? SAFETY.pass : 1) * (isEdgeStep(S, k) ? SAFETY.edge : 1) * extra;
+    const sf = this.safe; sf.riskSum[k] = (sf.riskSum[k] || 0) + p; sf.expTotal += p; sf.expFall += p * (1 - SAFETY.recover[a.sup]); if (extra === 1) sf.riskN[k] = (sf.riskN[k] || 0) + 1;   // 예상 위험(확률 합) — 히트맵과 순위에 씀
+    if (this.srng() < p) this.stumble(a, this.srng() > SAFETY.recover[a.sup]);
+  }
+  stumble(a, fall) {
+    const k = a.stepK, sf = this.safe;
+    if (fall) { a.fall = SAFETY.fallTime; a.wob = 0; sf.falls++; sf.fallSteps[k] = (sf.fallSteps[k] || 0) + 1; if (a.kind === 'kid' && a.mode === 'stair' && !a.resc) this.startRescue(a); }
+    else { a.wob = SAFETY.wobbleTime; sf.near++; sf.nearSteps[k] = (sf.nearSteps[k] || 0) + 1; }
+    a.tripStumble = true; a.stumbles = (a.stumbles || 0) + 1;
+    this.marks.push({ x: a.x, z: a.z, y: a.y, kind: fall ? 'fall' : 'near', t: this.time, k, id: a.id });
+  }
+  // '넘어짐 재현': 계단 위 아이 한 명을 일부러 휘청이게 함. 손잡이를 잡은 아이는 버티고, 아니면 넘어짐
+  forceStumble() {
+    const S = this.world.stair, c = this.onStair.filter(a => a.kind === 'kid' && !a.resc && !a.wob && !a.fall && a.s > 0.8 && a.s < S.run - 0.8);
+    if (!c.length) return null;
+    c.sort((p, q) => (q.dir === 'down') - (p.dir === 'down') || Math.abs(p.s - S.run / 2) - Math.abs(q.s - S.run / 2));
+    const a = c[0]; this.stumble(a, a.sup !== 'handle'); return a;
   }
   exitStair(a) {
     const S = this.world.stair;
@@ -805,10 +1191,11 @@ class Sim {
     if (a.kind === 'kid') {
       this.met.stairTimes.push(tt); (withH ? this.met.stairTimesH : this.met.stairTimesN).push(tt); this.met.passes.push(this.time);
       if (withH) this.met.handleUses++;
+      this.safe.trips++; if (!a.tripStumble) this.safe.tripsSafe++;
       if (up) { this.met.up++; a.up++; } else { this.met.down++; a.down++; this.met.stairDescents++; }
       const j = a.journey[a.journey.length - 1]; if (j && j.zone === 'stair') j.t1 = this.time;
     }
-    a.lane = null; a.dir = null; a.ghost = 1.2; a.wantHandle = false;
+    a.lane = null; a.dir = null; a.ghost = 1.2; a.wantHandle = false; a.sup = null; a.twist = 0; a.wob = 0; a.fall = 0;
     this.endStep(a);
   }
   stairTick(dt) {
@@ -818,9 +1205,13 @@ class Sim {
       else if (!this.flow.yieldTo) { const opp = this.flow.dir === 'up' ? this.qDown : this.qUp, h = opp.list[0]; if (h && h.cur && h.cur.ph === 'queue' && this.time - h.cur.qJoin > 8 && this.time - this.flow.start > 10) this.flow.yieldTo = this.flow.dir === 'up' ? 'down' : 'up'; }
     }
     const laneW = S.w / S.nL, rf = Math.sqrt(0.15 / S.r);
+    this.frozen = this.rescues.some(r => r.kid.mode === 'stair' || (r.teacher && r.teacher.mode === 'stair'));
+    if (this.frozen) this.safe.fallBlock += dt;   // 넘어짐 때문에 계단이 멈춰 있던 시간
     for (const a of this.onStair.slice()) {
+      if (a.resc) continue;   // 넘어진 아이와 구하러 온 선생님은 rescueTick에서 움직임
       const sign = a.dir === 'up' ? 1 : -1;
-      let v = a.spd * P.walkSpeed * CONFIG.stairSpeed[a.dir] * rf * (laneW < 0.75 ? 0.85 : 1) * (a.kind === 'teacher' ? CONFIG.teacherStair : 1) * (a.handle ? (a.dir === 'up' ? P.product.speedUp : P.product.speedDown) : 1);
+      const kid = a.kind === 'kid';
+      let v = a.spd * P.walkSpeed * CONFIG.stairSpeed[a.dir] * rf * (laneW < 0.75 ? 0.85 : 1) * (kid ? SAFETY.speed[a.sup] : CONFIG.teacherStair) * (a.handle ? (a.dir === 'up' ? P.product.speedUp : P.product.speedDown) : 1);
       let lg = 99;
       for (const b of this.onStair) { if (b === a || b.lane !== a.lane || b.dir !== a.dir) continue; const g = (b.s - a.s) * sign; if (g > 0 && g < lg) lg = g; }
       a.stairHold = false;
@@ -830,14 +1221,139 @@ class Sim {
         if (b.dir === a.dir) continue;
         if (Math.abs(b.s - a.s) < 0.55) { v *= S.w < 1.4 ? 0.6 : 0.85; a.avoiding = true; const key = Math.min(a.id, b.id) + ':' + Math.max(a.id, b.id); if (!this.met.encKeys.has(key)) { this.met.encKeys.add(key); this.met.encounters++; } }
       }
+      a.stopped = this.frozen; if (this.frozen) { v = 0; a.stairHold = true; }   // 모두 멈춰서 선생님을 기다림
+      if (kid) {
+        if (a.fall > 0) { a.fall -= dt; v = 0; } else if (a.wob > 0) { a.wob -= dt; v *= 0.1; }
+        if (a.stairHold && !a.wasHold && a.prevV > 0.12) this.rollStumble(a, SAFETY.stop, lg);   // 갑자기 멈춤
+        a.wasHold = a.stairHold; a.prevV = v;
+        const sf = this.safe; sf.dist[a.sup] += v * dt; sf.stairT += dt; if (a.twist > 20) sf.twistT += dt;
+        a.fallBlocked = this.frozen;
+      }
       a.s = Math.max(-0.6, Math.min(S.run + 0.6, a.s + v * dt * sign));
       a.x = S.x0 + a.s; a.z += (a.lane.z - a.z) * Math.min(1, dt * 5); a.y = S.height(a.s);
       if (v > 0) { a.phase += v * dt * 9; this.face(a, sign > 0 ? Math.PI / 2 : -Math.PI / 2, dt); }
-      a.state = a.dir === 'up' ? 'climbing' : 'descending';
+      a.state = a.fall > 0 ? 'fallen' : a.wob > 0 ? 'wobbling' : a.dir === 'up' ? 'climbing' : 'descending';
+      if (kid) { const k = stepKey(S, a.s); if (k !== a.stepK) { a.stepK = k; if (!a.fall && !a.wob) this.rollStumble(a, 1, lg); } }
       if ((a.dir === 'up' && a.s >= S.run + 0.3) || (a.dir === 'down' && a.s <= -0.3)) this.exitStair(a);
     }
   }
 
+
+  /* ---------- 넘어짐 → 선생님 → 보건실 */
+  // 아이가 계단에서 넘어지면: 계단 위 모두 멈춤 → 가장 가까운 선생님이 와서 일으킴 → 둘이 2층으로 올라가 계단을 빠져나가면 계단이 다시 움직임 → 보건실 치료
+  startRescue(a) {
+    const r = { kid: a, teacher: null, ph: 'wait', t0: this.time, t: 0 };
+    a.resc = r; a.injured = true; a.pendingEvent = false; a.doing = '선생님 기다리는 중';
+    if (a.evJoined && this.ev) { this.ev.joined--; if (a.evArr) this.ev.arrived--; a.evJoined = false; }
+    this.rescues.push(r); this.safe.rescues++;
+  }
+  rescuers(k) {
+    const S = this.world.stair, out = [];
+    for (const t of this.agents) {
+      if (t.kind !== 'teacher' || t.leaving || (t.cur && (t.cur.k === 'enter' || t.cur.k === 'exit' || t.cur.k === 'rescue'))) continue;
+      if (t.mode === 'stair') { if (!t.resc) out.push({ t, c: Math.abs(t.s - k.s) }); continue; }   // 이미 계단 위에 있던 선생님이 바로 감
+      if (t.mode !== 'floor') continue;
+      if (t.resc && !(t.cur && t.cur.k === 'act' && t.cur.act === 'care')) continue;   // 이미 구조 중 (보건실에서 돌보던 선생님은 급할 때 나올 수 있음)
+      const top = t.f === 1, ex = top ? S.xTop + 0.35 : S.x0 - 0.35;
+      out.push({ t, c: Math.hypot(t.x - ex, t.z - k.z) + Math.abs(k.s - (top ? S.run : 0)) * 1.5 + (t.resc ? 25 : 0) });
+    }
+    return out.sort((p, q) => p.c - q.c);
+  }
+  dispatch(r, t) {
+    const S = this.world.stair, k = r.kid;
+    if (t.resc && t.resc !== r) { t.resc = null; }
+    if (t.mode === 'stair') { t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come'; r.top = t.s > k.s; t.cur = { k: 'rescue', r }; t.lane = k.lane; return; }
+    this.cancelStep(t); t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come';
+    const top = t.f === 1; r.top = top;
+    const tz = Math.min(S.zOut - 0.15, Math.max(S.zIn + 0.15, k.z));
+    t.cur = { k: 'rescue', r, tx: top ? S.xTop + 0.35 : S.x0 - 0.35, tz };
+    this.setPath(t, t.cur.tx, t.cur.tz); t.state = 'rescuing';
+  }
+  rescueWalk(t, st, dt) {   // 선생님이 계단 끝까지 서둘러 감 (바닥)
+    const S = this.world.stair, r = st.r; t.state = 'rescuing';
+    if (this.walk(t, dt, CONFIG.nurse.rushWalk) || Math.hypot(t.x - st.tx, t.z - st.tz) < 0.3) {
+      t.mode = 'stair'; t.s = r.top ? S.run + 0.25 : -0.25; t.lane = r.kid.lane; t.dir = r.top ? 'down' : 'up'; t.sup = 'wall'; t.wob = 0; t.fall = 0; t.twist = 0;
+      this.onStair.push(t);
+    }
+  }
+  rescueTick(dt) {
+    if (!this.rescues.length) return;
+    const S = this.world.stair, rf = Math.sqrt(0.15 / S.r), N = CONFIG.nurse;
+    const place = (a, s, z) => { a.s = s; a.x = S.x0 + s; a.z += (z - a.z) * Math.min(1, dt * 5); a.y = S.height(s); };
+    const besideZ = k => { const mid = (S.zIn + S.zOut) / 2; return Math.min(S.zOut - 0.12, Math.max(S.zIn + 0.12, k.z + (k.z > mid ? -0.32 : 0.32))); };
+    for (const r of this.rescues.slice()) {
+      const k = r.kid, t = r.teacher;
+      if (r.ph === 'wait') {
+        k.fall = Math.max(0.05, k.fall - dt); k.state = 'fallen';
+        const c = this.rescuers(k);
+        if (c.length) this.dispatch(r, c[0].t);
+        else if (!this.agents.some(b => b.kind === 'teacher' && !b.leaving) && this.time - r.t0 > N.selfWait) { r.ph = 'escort'; k.fall = 0; if (k.handle) this.releaseHandle(k); k.dir = 'up'; }   // 선생님이 아무도 없을 때만 혼자 일어남
+      } else if (r.ph === 'come') {
+        k.fall = Math.max(0.05, k.fall - dt); k.state = 'fallen';
+        if (t.mode !== 'stair') continue;   // 아직 바닥에서 오는 중
+        const goal = k.s + (r.top ? 0.3 : -0.3), sg = Math.sign(goal - t.s);
+        const v = t.spd * this.P.walkSpeed * CONFIG.stairSpeed[sg > 0 ? 'up' : 'down'] * rf * CONFIG.teacherStair;
+        let ns = t.s + sg * v * dt; if ((sg > 0 && ns >= goal) || (sg < 0 && ns <= goal) || sg === 0) { ns = goal; r.ph = 'lift'; r.t = N.liftTime; this.safe.respT.push(this.time - r.t0); }
+        place(t, ns, besideZ(k)); t.state = r.ph === 'lift' ? 'helping' : 'rescuing';
+        if (sg) { t.phase += v * dt * 9; this.face(t, sg > 0 ? Math.PI / 2 : -Math.PI / 2, dt); }
+      } else if (r.ph === 'lift') {
+        r.t -= dt; t.state = 'helping'; this.face(t, Math.atan2(k.x - t.x, k.z - t.z), dt);
+        { const d = k.s + 0.05 - t.s, m = 0.35 * dt; place(t, t.s + Math.max(-m, Math.min(m, d)), besideZ(k)); }   // 아이 옆으로 다가섬
+        if (r.t <= 0) { r.ph = 'escort'; k.fall = 0; if (k.handle) this.releaseHandle(k); k.dir = 'up'; k.twist = 0; k.doing = '선생님과 보건실로'; }
+      } else if (r.ph === 'escort') {
+        const v = N.escortSpeed * rf * (t ? 1 : 0.8), ns = k.s + v * dt;
+        place(k, ns, k.z); k.state = 'helped'; k.phase += v * dt * 9; this.face(k, Math.PI / 2, dt);
+        if (t) { const d = ns + 0.05 - t.s, m = (v + 0.35) * dt; place(t, t.s + Math.max(-m, Math.min(m, d)), besideZ(k)); t.state = 'escorting'; t.phase += v * dt * 9; this.face(t, Math.PI / 2, dt); }
+        if (ns >= S.run + 0.3 && (!t || t.s >= S.run + 0.2)) this.leaveStairRescue(r);
+      }
+    }
+  }
+  leaveStairRescue(r) {
+    const k = r.kid, t = r.teacher, FH = CONFIG.FH;
+    for (const a of t ? [k, t] : [k]) {
+      const i = this.onStair.indexOf(a); if (i >= 0) this.onStair.splice(i, 1);
+      a.mode = 'floor'; a.f = 1; a.y = FH; a.lane = null; a.dir = null; a.sup = null; a.twist = 0; a.wob = 0; a.fall = 0; a.ghost = 1.2; a.stopped = false; a.cur = null; a.plan = [];
+    }
+    this.safe.trips++; const j = k.journey[k.journey.length - 1]; if (j && j.zone === 'stair') j.t1 = this.time;
+    r.ph = 'nurse'; this.safe.nurseVisits++;
+    this.toNurse(r);
+  }
+  // 보건실 자리(최대 4명)가 있으면 치료, 없으면 문 앞에서 기다림
+  toNurse(r) {
+    const k = r.kid, t = r.teacher, N = CONFIG.nurse, z = this.zone('nurse'), nav = this.nav[1];
+    const i = this.nurseUse.indexOf(null);
+    k.cur = null; k.plan = [];
+    let spot;
+    if (i >= 0) { this.nurseUse[i] = k; k.nurseSpot = i; spot = { x: N.spots[i][0], z: N.spots[i][1] }; r.ph = 'treat'; this.planZone(k, z, 'treat', false, spot, this.rand(...N.treat)); }
+    else { const w = N.wait[this.rescues.filter(q => q.ph === 'nwait').length % N.wait.length]; spot = { x: w[0], z: w[1] }; r.ph = 'nwait'; k.plan.push({ k: 'goto', f: 1, x: spot.x, z: spot.z }, { k: 'act', zone: 'nurse', act: 'nwait', dur: 1e9 }); k.destZone = 'nurse'; }
+    this.startStep(k, k.plan.shift());
+    if (t && t.resc === r) {
+      const p = freeNear(nav, spot.x, spot.z + 0.5, this.rng);
+      this.endStepSilently(t); t.plan = [{ k: 'goto', f: 1, x: p.x, z: p.z }, { k: 'act', zone: 'nurse', act: 'care', dur: 1e9, patient: k }];
+      this.startStep(t, t.plan.shift());
+    }
+  }
+  nurseTick() {
+    if (!this.rescues.length) return;
+    for (const r of this.rescues) {
+      if (r.ph !== 'nwait' || this.nurseUse.indexOf(null) < 0) continue;
+      const k = r.kid; if (!(k.cur && k.cur.k === 'act' && k.cur.act === 'nwait')) continue;
+      this.endStepSilently(k); this.toNurse(r);
+    }
+  }
+  endTreatment(a) {
+    a.injured = false; a.doing = '';
+    if (a.nurseSpot != null) { this.nurseUse[a.nurseSpot] = null; a.nurseSpot = null; }
+    const i = this.rescues.indexOf(a.resc); if (i >= 0) this.rescues.splice(i, 1);
+    a.resc = null;
+  }
+
+  // 가장 위험한 단: 그 단을 100번 지날 때 예상 휘청임(per100)이 큰 순서. 실제로 휘청인 횟수도 함께 돌려줌 (5번 이상 지난 단만)
+  riskySteps(n) {
+    const S = this.world.stair, sf = this.safe;
+    return Object.keys(sf.riskN).filter(k => sf.riskN[k] >= 5).map(k => ({ k: +k, risk: sf.riskSum[k], per100: sf.riskSum[k] / sf.riskN[k] * 100, near: sf.nearSteps[k] || 0, falls: sf.fallSteps[k] || 0, name: stepName(S, +k) }))
+      .sort((p, q) => q.per100 - p.per100).slice(0, n);
+  }
   /* ---------- per-agent update */
   update(a, dt) {
     if (a.delay > 0) { a.delay -= dt; return; }
@@ -855,9 +1371,11 @@ class Sim {
       case 'goto': if (this.walk(a, dt)) this.endStep(a); break;
       case 'act': {
         if (st.act === 'event') { if (!this.ev) { this.endStep(a); break; } if (a.path && a.pi < a.path.length) this.walk(a, dt, 0.5); break; }
+        if (st.act === 'care') { if (!st.patient || !st.patient.injured || st.patient.gone) { a.resc = null; this.endStep(a); } else this.face(a, Math.atan2(st.patient.x - a.x, st.patient.z - a.z), dt); break; }
+        if (st.act === 'nwait') break;   // 보건실 자리가 나면 nurseTick이 옮겨 줌
         st.t -= dt;
         const leaderMoved = st.follow && (!a.leader || a.leader.destZone !== st.zone);
-        const needWc = a.kind === 'kid' && a.need <= 0 && st.act !== 'wc';
+        const needWc = a.kind === 'kid' && a.need <= 0 && st.act !== 'wc' && st.act !== 'treat';
         if ((st.t <= 0 && !st.follow) || leaderMoved || (st.follow && st.t < -60) || needWc) { if (leaderMoved) a.delay = this.rand(0.3, 1.5); this.endStep(a); break; }
         if ((st.act === 'toy' || st.act === 'sup') && a.path && a.pi < a.path.length) this.walk(a, dt, st.act === 'sup' ? 0.6 : 0.4);
         else if (st.act === 'toy' || st.act === 'sup') {
@@ -867,6 +1385,7 @@ class Sim {
         break;
       }
       case 'stair': this.stairStep(a, st, dt); break;
+      case 'rescue': this.rescueWalk(a, st, dt); break;
       case 'slide': this.slideStep(a, st, dt); break;
     }
   }
@@ -969,7 +1488,7 @@ class Sim {
     for (const a of L) { a.crowd = Math.max(0.45, 1 - 0.13 * Math.max(0, a.nb - 1)); if (a.mode === 'floor') a.avoiding = a.crowd < 0.75 && (a.state === 'walking' || a.state === 'leaving'); }
   }
   queued(a) { const st = a.cur; return !!st && ((st.k === 'stair' && st.ph !== 'approach' && st.ph !== 'onstair' && st.ph !== 'prodGo') || (st.k === 'slide' && st.ph === 'queue')); }
-  fixed(a) { return ['reading', 'idle', 'eating', 'listening', 'restroom', 'grabbing'].includes(a.state); }
+  fixed(a) { return ['reading', 'idle', 'eating', 'listening', 'restroom', 'grabbing', 'treated', 'nwait'].includes(a.state); }
   nudge(a, dx, dz) { const nav = this.nav[a.f], nx = a.x + dx, nz = a.z + dz; if (!nav.isB(nx, nz) || nav.isB(a.x, a.z)) { a.x = nx; a.z = nz; } }
 
   /* ---------- population */
@@ -981,12 +1500,12 @@ class Sim {
     } else this.spawnAcc = 0;
     if (live.length > P.childCount) {
       const n = live.length - P.childCount;
-      const c = live.filter(a => a.mode === 'floor' && (!a.cur || a.cur.k === 'act' || a.cur.k === 'goto')).sort((a, b) => a.f - b.f || this.rng() - 0.5);
+      const c = live.filter(a => a.mode === 'floor' && !a.injured && (!a.cur || a.cur.k === 'act' || a.cur.k === 'goto')).sort((a, b) => a.f - b.f || this.rng() - 0.5);
       for (let i = 0; i < n && i < c.length; i++) { const a = c[i]; a.leaving = true; if (a.follower) { a.follower.leader = null; a.follower = null; } if (a.leader) { a.leader.follower = null; a.leader = null; } if (a.evJoined && this.ev) { this.ev.joined--; if (a.evArr) this.ev.arrived--; a.evJoined = false; } this.endStepSilently(a); this.chooseNext(a); }
     }
     const ts = this.agents.filter(a => a.kind === 'teacher' && !a.leaving);
     if (ts.length < P.teachers && !this.agents.some(b => b.cur && b.cur.k === 'enter' && b.z > 10.9)) this.spawnTeacher(false);
-    else if (ts.length > P.teachers) { const t = ts.sort((a, b) => b.role - a.role)[0]; if (t.mode === 'floor') { t.leaving = true; this.cancelStep(t); this.chooseNext(t); } }
+    else if (ts.length > P.teachers) { const t = ts.filter(b => !b.resc).sort((a, b) => b.role - a.role)[0]; if (t && t.mode === 'floor') { t.leaving = true; this.cancelStep(t); this.chooseNext(t); } }
   }
 
   /* ---------- main step */
@@ -996,7 +1515,10 @@ class Sim {
     this.eventTick(dt);
     this.separate();
     this.stairTick(dt);
+    this.rescueTick(dt);
+    this.nurseTick();
     this.railTick(dt);
+    if (this.marks.length && this.time - this.marks[0].t > SAFETY.markLife) this.marks = this.marks.filter(m => this.time - m.t <= SAFETY.markLife);
     for (const a of this.agents) {
       if (a.ghost > 0) a.ghost -= dt;
       if (a.kind === 'kid' && !this.ev) a.need -= dt;
@@ -1046,7 +1568,11 @@ class Sim {
     const win = Math.min(60, this.time), recent = m.passes.filter(t => t > this.time - 60).length;
     const { n, area } = this.stairAreaCount();
     const zones = this.zc || {};
-    return { ...c, time: this.time, avgWait: mean(m.waits), avgStairTime: mean(m.stairTimes), throughputMin: win > 5 ? recent * 60 / win : null,
+    const onK = this.onStair.filter(a => a.kind === 'kid'), sf = this.safe;
+    const safety = { near: sf.near, falls: sf.falls, onKids: onK.length, supported: onK.filter(a => a.sup !== 'none').length, twisted: onK.filter(a => a.twist > 20).length,
+      unsupported: onK.filter(a => a.sup === 'none').length, handleNow: onK.filter(a => a.sup === 'handle').length, fallen: onK.filter(a => a.fall > 0).length, fallBlock: sf.fallBlock, frozen: this.frozen, rescues: this.rescues.map(r => ({ ph: r.ph, kid: r.kid.name, teacher: r.teacher ? r.teacher.name : null, t: this.time - r.t0 })), nurseNow: this.nurseUse.filter(Boolean).length, nurseVisits: sf.nurseVisits,
+      per100: sf.trips ? (sf.near + sf.falls) / sf.trips * 100 : null, trips: sf.trips, top: this.riskySteps(3) };
+    return { ...c, safety, time: this.time, avgWait: mean(m.waits), avgStairTime: mean(m.stairTimes), throughputMin: win > 5 ? recent * 60 / win : null,
       passes: m.passes.length, upTotal: m.up, downTotal: m.down, encounters: m.encounters, density: n / area,
       handleUses: m.handleUses, calls: m.calls, gaveUp: m.gaveUp, handleWaitAvg: mean(m.handleWaits), zones, entries: m.entries,
       ev: this.ev ? { name: this.ev.name, type: this.ev.type, phase: this.ev.phase, joined: this.ev.joined, arrived: this.ev.arrived, elapsed: this.time - this.ev.t0, holdT: this.ev.holdT, hold: this.ev.hold, gatherTime: this.ev.gatherTime } : null };
@@ -1056,7 +1582,11 @@ class Sim {
     const K = this.kids(), kids = K.length || 1;
     const visits = K.reduce((s, a) => s + new Set(a.journey.filter(j => !['stair', 'entrance', 'sliderun'].includes(j.zone) && !j.zone.startsWith('ev:')).map(j => j.zone)).size, 0) / kids;
     const desc = m.slideDescents + m.stairDescents;
-    return { simTime: T, avgStairTime: mean(m.stairTimes), avgStairTimeH: mean(m.stairTimesH), avgStairTimeN: mean(m.stairTimesN), avgWait: mean(m.waits), throughputHour: m.passes.length / T * 3600,
+    const sf = this.safe, dTot = sf.dist.none + sf.dist.wall + sf.dist.handle;
+    const safety = { near: sf.near, falls: sf.falls, trips: sf.trips, stumblesPer100: sf.trips ? (sf.near + sf.falls) / sf.trips * 100 : null, fallsPer100: sf.trips ? sf.falls / sf.trips * 100 : null,
+      unsupportedShare: dTot ? sf.dist.none / dTot : null, handShare: dTot ? (sf.dist.wall + sf.dist.handle) / dTot : null, twistShare: sf.stairT ? sf.twistT / sf.stairT : null,
+      fallBlockHour: sf.fallBlock / T * 3600, rescues: sf.rescues, respAvg: mean(sf.respT), nurseVisits: sf.nurseVisits, expPer100: sf.trips ? sf.expTotal / sf.trips * 100 : null, expFallPer100: sf.trips ? sf.expFall / sf.trips * 100 : null, top: this.riskySteps(3) };
+    return { safety, simTime: T, avgStairTime: mean(m.stairTimes), avgStairTimeH: mean(m.stairTimesH), avgStairTimeN: mean(m.stairTimesN), avgWait: mean(m.waits), throughputHour: m.passes.length / T * 3600,
       density: mean(m.densSamples), peakOnStair: Math.max(0, ...m.onStairSamples), upShare: (m.up + m.down) ? m.up / (m.up + m.down) : null,
       encountersHour: m.encounters / T * 3600, handleUseRate: m.entries ? m.handleUses / m.entries : 0, callsHour: m.calls / T * 3600, returnsHour: m.returns / T * 3600, gaveUp: m.gaveUp,
       handleWaitAvg: mean(m.handleWaits), zonesPerChild: visits, slideShare: desc ? m.slideDescents / desc : null, passes: m.passes.length,
@@ -1076,6 +1606,22 @@ function runComparison(params, seconds, onProgress, script = []) {
       for (let i = 0; i < chunk && t < seconds; i++) { while (si < script.length && script[si].t <= t) { sim.startEvent(script[si].ev); si++; } sim.step(dt); t += dt; }
       onProgress && onProgress((k + t / seconds) / 2);
       if (t >= seconds) { if (sim.ev) sim.endEvent(); out[scen[k]] = sim.summary(); k++; sim = null; t = 0; if (k >= 2) return resolve(out); }
+      setTimeout(tick, 0);
+    };
+    tick();
+  });
+}
+
+/* ------------------------------------------------------------------ 안전·효율 비교 (A와 손잡이 개수별 B) */
+// variants: [{label, scenario, handles}] — 같은 시드·같은 조건으로 하나씩 돌려 summary를 모읍니다.
+function runSweep(params, seconds, variants, onProgress) {
+  const out = []; let k = 0, sim = null, t = 0; const dt = 0.1, chunk = 400;
+  return new Promise(resolve => {
+    const tick = () => {
+      if (!sim) { const v = variants[k]; sim = new Sim({ ...params, scenario: v.scenario, simSpeed: 1, product: { ...params.product, ...(v.handles ? { handles: v.handles } : {}) } }); }
+      for (let i = 0; i < chunk && t < seconds; i++) { sim.step(dt); t += dt; }
+      onProgress && onProgress((k + t / seconds) / variants.length);
+      if (t >= seconds) { out.push({ ...variants[k], s: sim.summary() }); k++; sim = null; t = 0; if (k >= variants.length) return resolve(out); }
       setTimeout(tick, 0);
     };
     tick();
@@ -1114,9 +1660,9 @@ class View {
     this.stage = stage; this.sim = sim;
     this.cv = document.createElement('canvas'); stage.prepend(this.cv); this.ctx = this.cv.getContext('2d');
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.cam = { s: 1, x: 0, y: 0 }; this.tcam = { s: 1, x: 0, y: 0 }; this.zoom = 1; this.pan = { x: 0, y: 0 };
+    this.inset = { l: 0, r: 0, t: 0, b: 0 }; this.cam = { s: 1, x: 0, y: 0 }; this.tcam = { s: 1, x: 0, y: 0 }; this.zoom = 1; this.pan = { x: 0, y: 0 };
     this.floorView = 'both'; this.al = { f1: 1, f2: 1, slab: 0.62 };
-    this.journey = false; this.heatOn = false; this.labelsOn = true; this.selected = null; this.hover = null; this.t = 0;
+    this.journey = false; this.heatOn = false; this.safeOn = true; this.labelsOn = true; this.selected = null; this.hover = null; this.t = 0;
     this.L1 = document.createElement('canvas'); this.L2 = document.createElement('canvas');
     this.build();
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(stage); this.resize(true);
@@ -1131,10 +1677,14 @@ class View {
   }
   fit(snap) {
     const bx0 = -380, bx1 = 520, by0 = -200, by1 = 460;
-    const s = Math.min(this.cw / (bx1 - bx0), this.ch / (by1 - by0)) * 0.96 * this.zoom;
-    this.tcam.s = s; this.tcam.x = this.cw / 2 - (bx0 + bx1) / 2 * s + this.pan.x; this.tcam.y = this.ch / 2 - (by0 + by1) / 2 * s + this.pan.y;
+    const I = this.inset, aw = Math.max(200, this.cw - I.l - I.r), ah = Math.max(200, this.ch - I.t - I.b);
+    const s = Math.min(aw / (bx1 - bx0), ah / (by1 - by0)) * 0.96 * this.zoom;
+    this.tcam.s = s; this.tcam.x = this.cx() - (bx0 + bx1) / 2 * s + this.pan.x; this.tcam.y = this.cy() - (by0 + by1) / 2 * s + this.pan.y;
     if (snap) Object.assign(this.cam, this.tcam);
   }
+  // 떠 있는 카드 사이, 비어 있는 가운데 영역의 중심
+  cx() { const I = this.inset; return I.l + Math.max(200, this.cw - I.l - I.r) / 2; }
+  cy() { const I = this.inset; return I.t + Math.max(200, this.ch - I.t - I.b) / 2; }
   home() { this.zoom = this.cw < 640 ? 1.3 : 1; this.pan = { x: 0, y: 0 }; this.fit(); }
   zoomAt(mx, my, f) {
     const ix = (mx - this.tcam.x) / this.tcam.s, iy = (my - this.tcam.y) / this.tcam.s;
@@ -1144,7 +1694,7 @@ class View {
   focusStair() {
     const S = this.sim.world.stair, [ix, iy] = iso(S.x0 + S.run / 2, (S.zIn + S.zOut) / 2, 1.5);
     this.zoom = 2.4; this.pan = { x: 0, y: 0 }; this.fit();
-    this.pan.x = this.cw / 2 - (ix * this.tcam.s + this.tcam.x); this.pan.y = this.ch / 2 - (iy * this.tcam.s + this.tcam.y); this.fit();
+    this.pan.x = this.cx() - (ix * this.tcam.s + this.tcam.x); this.pan.y = this.cy() - (iy * this.tcam.s + this.tcam.y); this.fit();
   }
   dragBy(dx, dy) { this.pan.x += dx; this.pan.y += dy; this.fit(); this.cam.x += dx; this.cam.y += dy; }
   setFloor(v) { this.floorView = v; }
@@ -1170,7 +1720,7 @@ class View {
     poly(c, [[0, W.D, 0], [W.W, W.D, 0], [W.W, W.D, -0.3], [0, W.D, -0.3]], '#c3bccd');
     quad(c, 0, 0, W.W, W.D, 0, '#cdc6d7');
     this.speckle(c, 0, 0, W.W, W.D, 0, 9000, sr);
-    const zf = { toy: '#f5e9b0', rest: '#f8f7fb', read: '#fbfbfd', entrance: '#efedf3', slide: '#f6e7a0', wc: '#e5e8ef' };
+    const zf = { toy: '#f5e9b0', rest: '#f8f7fb', read: '#fbfbfd', entrance: '#efedf3', slide: '#f6e7a0', wc: '#e5e8ef', nurse: '#eef5f1' };
     for (const z of W.zones.filter(z => z.f === 0)) {
       if (z.id === 'dine') { quad(c, z.x1, z.z1, z.x2, z.z2, 0, '#e6e2ec', '#d3cedb'); for (let x = z.x1; x <= z.x2 + 1e-6; x += 0.6) line3(c, [[x, z.z1, 0], [x, z.z2, 0]], '#d6d1de', 0.6); }
       else quad(c, z.x1, z.z1, z.x2, z.z2, 0.002, zf[z.kind], '#d3cedb');
@@ -1188,6 +1738,9 @@ class View {
     this.speckle(c, 0, 0, W.W, 5, FH, 4200, sr); this.speckle(c, W.platform.x1, 5, W.platform.x2, W.platform.z2, FH, 300, sr);
     for (const z of W.zones.filter(z => z.f === 1)) quad(c, z.x1, z.z1, z.x2, z.z2, FH + 0.002, zf[z.kind], '#d3cedb');
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) quad(c, 4.9 + i * 0.4125, 0.6 + j * 0.475, 4.9 + (i + 1) * 0.4125, 0.6 + (j + 1) * 0.475, FH + 0.004, '#f2d95e');
+    // 보건실 바닥의 십자 표시
+    for (const [x, z] of W.nurseSeats || []) boxF(c, { x1: x - 0.2, z1: z - 0.05, x2: x + 0.2, z2: z + 0.32, y1: FH, y2: FH + 0.22 }, COL.W);   // 보건실 의자 4개
+    const nz = W.zones.find(z => z.id === 'nurse'); if (nz) { const cx = (nz.x1 + nz.x2) / 2, cz = nz.z2 - 0.45; quad(c, cx - 0.2, cz - 0.06, cx + 0.2, cz + 0.06, FH + 0.004, '#e8766a'); quad(c, cx - 0.06, cz - 0.2, cx + 0.06, cz + 0.2, FH + 0.004, '#e8766a'); }
     const wc = W.zones.find(z => z.id === 'wc'); for (let x = wc.x1; x <= wc.x2 + 1e-6; x += 0.3) line3(c, [[x, wc.z1, FH], [x, wc.z2, FH]], '#d3d7e1', 0.5); for (let z = wc.z1; z <= wc.z2 + 1e-6; z += 0.3) line3(c, [[wc.x1, z, FH], [wc.x2, z, FH]], '#d3d7e1', 0.5);
     for (const [x, z] of [[1.0, 1.4], [3.6, 3.4], [1.0, 3.5], [2.2, 1.0]]) boxF(c, { x1: x, z1: z, x2: x + 0.55, z2: z + 0.55, y1: FH, y2: FH + 0.12 }, COL.Y);
     this.strip(c, W.qDownPts, FH, 0.09, '#f2c418'); this.strip(c, W.qSlidePts, FH, 0.06, '#e8c86a');
@@ -1232,10 +1785,10 @@ class View {
     for (let k = 0; k < S.N; k++) {
       const f1 = k < S.n1, kk = f1 ? k : k - S.n1, xs = S.x0 + (f1 ? 0 : S.F1 + S.L) + kk * S.T, top = (k + 1) * S.r;
       const b = { x1: xs, z1: S.zIn, x2: xs + S.T, z2: S.zOut, y1: 0, y2: top, kind: 'step', level: 0 };
-      b.draw = c => { boxF(c, b, COL.step); if (S.nL > 1) for (const l of S.lanes) quad(c, xs + 0.03, l.z - S.w / S.nL / 2 + 0.05, xs + S.T - 0.01, l.z + S.w / S.nL / 2 - 0.05, top + 0.002, laneCol[l.dir]); line3(c, [[xs + 0.01, S.zIn, top], [xs + 0.01, S.zOut, top]], '#d8a400', 1.6); };
+      b.draw = c => { boxF(c, b, COL.step); if (S.nL > 1) for (const l of S.lanes) quad(c, xs + 0.03, l.z - S.w / S.nL / 2 + 0.05, xs + S.T - 0.01, l.z + S.w / S.nL / 2 - 0.05, top + 0.002, laneCol[l.dir]); this.riskTint(c, k, xs, xs + S.T, top); line3(c, [[xs + 0.01, S.zIn, top], [xs + 0.01, S.zOut, top]], '#d8a400', 1.6); };
       add(b);
     }
-    { const b = { x1: S.x0 + S.F1, z1: S.zIn, x2: S.x0 + S.F1 + S.L, z2: S.zOut, y1: 0, y2: S.r * S.n1, kind: 'step', level: 0 }; b.draw = c => { boxF(c, b, COL.step); if (S.nL > 1) for (const l of S.lanes) { const [ax, ay] = iso(b.x1 + S.L / 2, l.z, b.y2); c.fillStyle = l.dir === 'up' ? '#d8a400' : '#8a7fb6'; c.beginPath(); const d = l.dir === 'up' ? 1 : -1; c.moveTo(ax + d * 9, ay + d * 4.5); c.lineTo(ax - d * 2 + 4, ay - d * 1 - 4); c.lineTo(ax - d * 2 - 4, ay - d * 1 + 4); c.fill(); } }; add(b); }
+    { const b = { x1: S.x0 + S.F1, z1: S.zIn, x2: S.x0 + S.F1 + S.L, z2: S.zOut, y1: 0, y2: S.r * S.n1, kind: 'step', level: 0 }; b.draw = c => { boxF(c, b, COL.step); this.riskTint(c, S.N, b.x1, b.x2, b.y2); if (S.nL > 1) for (const l of S.lanes) { const [ax, ay] = iso(b.x1 + S.L / 2, l.z, b.y2); c.fillStyle = l.dir === 'up' ? '#d8a400' : '#8a7fb6'; c.beginPath(); const d = l.dir === 'up' ? 1 : -1; c.moveTo(ax + d * 9, ay + d * 4.5); c.lineTo(ax - d * 2 + 4, ay - d * 1 - 4); c.lineTo(ax - d * 2 - 4, ay - d * 1 + 4); c.fill(); } }; add(b); }
     // 손잡이 레일 (시나리오 B) 또는 일반 벽 난간 (시나리오 A)
     const railSides = new Set(sim.rails.map(r => r.side));
     for (const side of ['outer', 'inner']) {
@@ -1264,6 +1817,12 @@ class View {
     return out;
   }
 
+  // 안전 히트맵: 단을 100번 지날 때 예상 휘청임을 고정 눈금(SAFETY.heatFull)으로 칠함
+  riskTint(c, k, x1, x2, y) {
+    if (!this.safeOn) return; const sf = this.sim.safe, N = sf.riskN[k]; if (!N || N < 3) return;
+    const n = Math.min(1, sf.riskSum[k] / N * 100 / SAFETY.heatFull), S = this.sim.world.stair;   // 고정 눈금: A와 B를 같은 기준으로 칠함
+    quad(c, x1 + 0.01, S.zIn + 0.02, x2 - 0.01, S.zOut - 0.02, y + 0.003, `rgba(226,74,58,${(0.06 + 0.42 * n * n).toFixed(3)})`);
+  }
   /* ------------------------------------------------------------ special drawables */
   drawHandrail(c, z) {
     const S = this.sim.world.stair, pts = []; for (let s = -0.25; s <= S.run + 0.25; s += 0.2) pts.push([S.x0 + s, z, railY(S, s) + 0.05]);
@@ -1308,9 +1867,11 @@ class View {
 
   /* ------------------------------------------------------------ people */
   drawPerson(c, a, alpha) {
-    const T = a.kind === 'teacher', s = a.size, [gx, gy] = iso(a.x, a.z, a.y), st = a.state;
+    const T = a.kind === 'teacher', s = a.size, st = a.state; let [gx, gy] = iso(a.x, a.z, a.y);
+    if (a.fall > 0) return this.drawFallen(c, a, alpha, gx, gy);
+    if (a.wob > 0) gx += Math.sin(this.t * 48) * 1.8 * Math.min(1, a.wob / 0.3);
     const scrDir = Math.sin(a.hd) - Math.cos(a.hd) >= 0 ? 1 : -1;
-    const sit = ['reading', 'crafting', 'idle', 'eating', 'listening', 'sliding'].includes(st) || (st === 'restroom' && a.cur && a.cur.k === 'act' && false);
+    const sit = ['reading', 'crafting', 'idle', 'eating', 'listening', 'sliding', 'treated'].includes(st) || (st === 'restroom' && a.cur && a.cur.k === 'act' && false);
     const moving = st === 'walking' || st === 'spawn' || st === 'leaving' || st === 'climbing' || st === 'descending' || (a.path && a.cur && a.cur.k === 'act' && a.pi < a.path.length);
     let bob = moving ? Math.abs(Math.sin(a.phase)) * 1.4 : 0;
     if (st === 'playing' && !moving) bob = Math.max(0, Math.sin(this.t * 5 + a.id)) * 2.2;
@@ -1337,7 +1898,8 @@ class View {
     else { c.strokeStyle = body; c.lineWidth = 2.9 * s; c.beginPath(); c.moveTo(px - 1.7 * s, hip); c.lineTo(px - 1.7 * s + sw, py - 0.6); c.moveTo(px + 1.7 * s, hip); c.lineTo(px + 1.7 * s - sw, py - 0.6); c.stroke(); }
     c.fillStyle = body; c.beginPath(); const wb = (a.hair === 'pig' || a.hair === 'bob' ? 5.4 : 4.8) * s; c.moveTo(px - wb, hip + 0.5); c.lineTo(px - 3.6 * s, top + 2.4 * s); c.quadraticCurveTo(px - 3.6 * s, top, px, top); c.quadraticCurveTo(px + 3.6 * s, top, px + 3.6 * s, top + 2.4 * s); c.lineTo(px + wb, hip + 0.5); c.closePath(); c.fill();
     c.strokeStyle = body; c.lineWidth = 2.3 * s; c.beginPath();
-    const tip = a.handle && (st === 'climbing' || st === 'descending' || st === 'grabbing') ? this.handleTip(a) : null;
+    const S0 = this.sim.world.stair, tip = a.handle && (st === 'climbing' || st === 'descending' || st === 'grabbing' || st === 'wobbling') ? this.handleTip(a)
+      : a.mode === 'stair' && a.sup === 'wall' && a.kind === 'kid' ? iso(a.x, a.twSide > 0 ? S0.zOut : S0.zIn, railY(S0, a.s) + 0.05) : null;
     if (tip) { c.moveTo(px + 2.6 * s, top + 2.2 * s); c.lineTo(tip[0], tip[1]); c.moveTo(px - 2.6 * s, top + 2.2 * s); c.lineTo(px - 4 * s + sw * 0.4, top + 7 * s); }
     else if (st === 'reading') { c.moveTo(px - 3 * s, top + 2 * s); c.lineTo(px + scrDir * 3 * s, top + 5 * s); c.moveTo(px + 3 * s, top + 2 * s); c.lineTo(px + scrDir * 5 * s, top + 5 * s); }
     else if (st === 'sliding' || (st === 'playing' && !moving && a.id % 3 === 0)) { c.moveTo(px - 3 * s, top + 2 * s); c.lineTo(px - 5.5 * s, top - 4 * s); c.moveTo(px + 3 * s, top + 2 * s); c.lineTo(px + 5.5 * s, top - 4 * s); }
@@ -1356,6 +1918,53 @@ class View {
     if (a.waitKind === 'handle' && st === 'waiting') { c.fillStyle = '#f2c418'; c.beginPath(); c.arc(px + 6 * s, hy - hr - 3, 2.6, 0, 7); c.fill(); }
     if (sel) { c.fillStyle = '#f2c418'; c.beginPath(); const ty = hy - hr - 6; c.moveTo(px - 4.5, ty - 6); c.lineTo(px + 4.5, ty - 6); c.lineTo(px, ty); c.closePath(); c.fill(); }
     a._sx = px; a._sy = hy; c.globalAlpha = 1;
+  }
+
+  drawFallen(c, a, alpha, gx, gy) {
+    const s = a.size, p = 0.5 + 0.5 * Math.sin(this.t * 8);
+    c.globalAlpha = alpha * a.alpha;
+    c.strokeStyle = `rgba(226,74,58,${0.35 + 0.4 * p})`; c.lineWidth = 2.4; c.beginPath(); c.ellipse(gx, gy, 15 + 3 * p, 7.5 + 1.5 * p, 0, 0, 7); c.stroke();
+    c.fillStyle = 'rgba(60,50,80,.2)'; c.beginPath(); c.ellipse(gx, gy, 11 * s, 4 * s, -0.25, 0, 7); c.fill();
+    c.fillStyle = a.tone; c.beginPath(); c.ellipse(gx + 2 * s, gy - 2.5 * s, 8 * s, 3.4 * s, -0.25, 0, 7); c.fill();
+    c.strokeStyle = a.tone; c.lineWidth = 2.4 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(gx + 8 * s, gy - 4 * s); c.lineTo(gx + 12 * s, gy - 1 * s); c.moveTo(gx - 3 * s, gy - 5 * s); c.lineTo(gx - 6 * s, gy - 10 * s); c.stroke();
+    c.fillStyle = '#57525f'; c.beginPath(); c.arc(gx - 7 * s, gy - 1 * s, 5.4 * s, 0, 7); c.fill();
+    a._sx = gx; a._sy = gy - 6; c.globalAlpha = 1;
+  }
+  // 보건실 치료 게이지: 머리 위에서 차오르고, 다 차면 아이가 나감
+  drawGauges(c) {
+    for (const a of this.sim.agents) {
+      const st = a.cur; if (a.state !== 'treated' || !st || st.k !== 'act' || st.act !== 'treat' || a._sx == null || !this.visible(a)) continue;
+      const al = this.levelAlpha(this.agentLevel(a)); if (al < 0.05) continue;
+      const p = Math.max(0, Math.min(1, 1 - st.t / st.dur)), w = 22, h = 5, x = a._sx - w / 2 + 4, y = a._sy - 13;
+      c.globalAlpha = al;
+      c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, x - 10, y - 4, w + 13, h + 8, 6.5); c.fill(); c.strokeStyle = 'rgba(80,70,100,.14)'; c.lineWidth = 0.8; c.stroke();
+      c.fillStyle = '#e8766a'; c.fillRect(x - 7, y + 1.6, 6, 1.8); c.fillRect(x - 4.9, y - 0.5, 1.8, 6);   // 십자
+      c.fillStyle = 'rgba(46,155,104,.18)'; rr(c, x, y, w, h, 2.5); c.fill();
+      if (p > 0) { c.fillStyle = '#2e9b68'; rr(c, x, y, Math.max(h, w * p), h, 2.5); c.fill(); }
+      c.globalAlpha = 1;
+    }
+  }
+  // 안전 보기: 계단 위 아이마다 이동 방향·몸 방향 화살표와 3점 지지(발 2 + 손 1) 표시, 휘청임 자리 표시
+  drawSafety(c) {
+    const sim = this.sim, S = sim.world.stair, now = sim.time;
+    for (const m of sim.marks) {
+      const age = now - m.t, k = 1 - age / SAFETY.markLife; if (k <= 0) continue;
+      const [x, y] = iso(m.x, m.z, m.y + 0.01), col = m.kind === 'fall' ? '226,74,58' : '240,138,36', pop = Math.min(1, age * 3);
+      c.globalAlpha = k; c.strokeStyle = `rgb(${col})`; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 7 + 6 * pop, 3.5 + 3 * pop, 0, 0, 7); c.stroke();
+      c.fillStyle = `rgba(${col},.22)`; c.fill(); c.globalAlpha = 1;
+    }
+    for (const a of sim.onStair) {
+      if (a.kind !== 'kid' || a._sx == null || !a.sup) continue;
+      const sign = a.dir === 'up' ? 1 : -1, L = 0.55, y0 = a.y + 0.04, tw = a.twist * Math.PI / 180, aligned = a.twist < 10;
+      const arrow = (dx, dz, col, w) => { const [x0, yy0] = iso(a.x, a.z, y0), [x1, yy1] = iso(a.x + dx, a.z + dz, y0); const ang = Math.atan2(yy1 - yy0, x1 - x0); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, yy0); c.lineTo(x1, yy1); c.stroke(); c.beginPath(); c.moveTo(x1 + Math.cos(ang) * 4, yy1 + Math.sin(ang) * 4); c.lineTo(x1 + Math.cos(ang + 2.4) * 5, yy1 + Math.sin(ang + 2.4) * 5); c.lineTo(x1 + Math.cos(ang - 2.4) * 5, yy1 + Math.sin(ang - 2.4) * 5); c.closePath(); c.fill(); };
+      if (a.fall <= 0) {
+        arrow(sign * L, 0, 'rgba(29,28,34,.55)', 3.2);                                          // 이동 방향
+        arrow(sign * L * Math.cos(tw), a.twSide * L * Math.sin(tw), aligned ? '#f2c418' : '#e24a3a', 1.8); // 몸·시선 방향
+      }
+      const hx = a._sx, hy = a._sy - 6.1 * a.size - 7, bad = a.fall > 0, wob = a.wob > 0, hand = a.sup !== 'none';
+      const dot = (x, on, red) => { c.beginPath(); c.arc(x, hy, 2.6, 0, 7); if (on) { c.fillStyle = red ? '#e24a3a' : '#2e9b68'; c.fill(); } else { c.fillStyle = 'rgba(255,255,255,.9)'; c.fill(); c.strokeStyle = '#9a92ab'; c.lineWidth = 1.2; c.stroke(); } };
+      if (wob || bad) { const ty = hy - 2; c.fillStyle = bad ? '#e24a3a' : '#f08a24'; rr(c, hx - (bad ? 19 : 22), ty - 7, bad ? 38 : 44, 14, 7); c.fill(); c.fillStyle = '#fff'; c.font = '700 9.5px "IBM Plex Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(bad ? '넘어짐' : '휘청!', hx, ty + 0.5); }
+    }
   }
 
   /* ------------------------------------------------------------ frame */
@@ -1389,6 +1998,8 @@ class View {
       c.globalAlpha = la; b.draw(c); c.globalAlpha = 1;
     }
     for (let i = 0; i < ags.length; i++) if (!done[i]) { const a = ags[i], al = this.levelAlpha(this.agentLevel(a)); if (al > 0.02 && this.visible(a)) this.drawPerson(c, a, Math.min(1, al)); }
+    if (this.safeOn) this.drawSafety(c);
+    this.drawGauges(c);
     c.setTransform(d, 0, 0, d, 0, 0);
     if (this.labelsOn) this.drawLabels(c);
   }
@@ -1437,17 +2048,36 @@ class View {
 }
 
 // ---- app.js
-// KINDER FLOW — 대시보드 UI와 실행 루프
+// KINDER FLOW — 한 화면 대시보드: A(일반 계단)와 B(손잡이 레일)를 같은 시드로 동시에 돌리며 안전성을 비교합니다.
 
 const $ = id => document.getElementById(id);
-const sim = new Sim();
+// 두 시뮬레이션을 나란히 돌립니다. 지도에는 하나(scen)만 보이고, 비교 카드는 둘 다 씁니다.
+const sims = { A: new Sim({ scenario: 'A' }), B: new Sim({ scenario: 'B' }) };
+let scen = 'A', sim = sims.A;
 const view = new View($('stage'), sim);
-let speed = 1, lastSpeed = 1, last = performance.now(), statsAcc = 0, stats = sim.stats(), hoverId = null;
+let speed = 1, lastSpeed = 1, last = performance.now(), statsAcc = 0, cmpAcc = 1, stats = sim.stats(), hoverId = null;
 
-function setParam(k, v) { const before = sim.world; sim.set(k, v); if (sim.world !== before) afterReset(); }
-function afterReset() { view.selected = null; view.build(); renderWho(); stairInfo(); stats = sim.stats(); paintScen(); }
+// '넘어짐 재현'으로 일부러 만든 휘청임·넘어짐은 비교에서 뺍니다.
+const forced = { A: { near: 0, falls: 0 }, B: { near: 0, falls: 0 } };
+// 누적 예상 휘청임 기록 (차트용)
+let hist = [], histDt = 2, histNext = 0;
+function resetCmp() { forced.A = { near: 0, falls: 0 }; forced.B = { near: 0, falls: 0 }; hist = []; histDt = 2; histNext = 0; cmpAcc = 1; }
 
-/* ---------------- 슬라이더 */
+function setParam(k, v) {
+  const wa = sims.A.world, wb = sims.B.world;
+  sims.A.set(k, v); sims.B.set(k, v);
+  const ra = sims.A.world !== wa, rb = sims.B.world !== wb;
+  if (ra || rb) { if (!ra) sims.A.reset(); if (!rb) sims.B.reset(); resetCmp(); afterReset(); }   // 하나가 처음부터 시작하면 둘 다 같이
+}
+function resetAll() { sims.A.reset(); sims.B.reset(); resetCmp(); afterReset(); }
+function afterReset() { view.selected = null; view.build(); renderWho(); stairInfo(); stats = sim.stats(); view.stats = stats; paintScen(); paintCompare(); }
+function switchScen(v) {
+  if (v === scen) return; scen = v; sim = sims[v];
+  view.sim = sim; view.selected = null; view.build(); stats = sim.stats(); view.stats = stats;
+  press('scenSeg', 'sc', v); renderWho(); paintScen(); paintStats();
+}
+
+/* ---------------- 슬라이더 (설정 서랍) */
 const fmtSpeed = v => (v < 0.8 ? '느림' : v > 1.2 ? '빠름' : '보통') + ' · ' + (+v).toFixed(2) + '×';
 const SL = {
   childCount: { get: () => sim.P.childCount, set: v => setParam('childCount', v | 0), fmt: v => v + '명' },
@@ -1480,7 +2110,8 @@ stairInfo();
 $('pSide').innerHTML = Object.entries(RAIL_SIDES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 $('pSide').value = sim.P.product.railSide;
 $('pSide').addEventListener('change', e => setParam('product', { railSide: e.target.value }));
-function paintScen() { const B = sim.P.scenario === 'B'; $('cScen').textContent = B ? 'B · 손잡이 레일' : 'A · 일반 계단'; $('cScenChip').classList.toggle('live', B); $('prodBox').style.opacity = B ? 1 : 0.55; }
+const SCN = { A: 'A · 일반 계단', B: 'B · 손잡이 레일' };
+function paintScen() { const B = scen === 'B'; $('sScen').textContent = scen; $('sScen').classList.toggle('b', B); }
 paintScen();
 
 /* ---------------- 세그먼트·토글 */
@@ -1488,20 +2119,63 @@ function seg(id, attr, cb) { const box = $(id); box.addEventListener('click', e 
 const press = (id, attr, v) => $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset[attr] === String(v))));
 seg('floorSeg', 'f', v => view.setFloor(v));
 seg('speedSeg', 's', v => setSpeed(+v));
-seg('scenSeg', 'sc', v => setParam('scenario', v));
-function setSpeed(v) { speed = v; if (v) lastSpeed = v; sim.P.simSpeed = v || lastSpeed; press('speedSeg', 's', v); }
+seg('scenSeg', 'sc', v => switchScen(v));
+seg('ageSeg', 'a', v => setParam('age', v));
+function setSpeed(v) {
+  speed = v; if (v) lastSpeed = v; sims.A.P.simSpeed = sims.B.P.simSpeed = v || lastSpeed; press('speedSeg', 's', v);
+  $('liveTag').classList.toggle('paused', !v);
+}
 function toggle(id, cb) { const b = $(id); b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); cb(on); }); }
 toggle('tJourney', on => { view.journey = on; });
 toggle('tHeat', on => { view.heatOn = on; });
+toggle('tSafe', on => { view.safeOn = on; $('stage').classList.toggle('flow', !on); });
 $('tStair').addEventListener('click', () => view.focusStair());
-$('zin').addEventListener('click', () => view.zoomAt(view.cw / 2, view.ch / 2, 1.25));
-$('zout').addEventListener('click', () => view.zoomAt(view.cw / 2, view.ch / 2, 0.8));
+$('focusBtn').addEventListener('click', () => view.focusStair());
+$('zin').addEventListener('click', () => view.zoomAt(view.cx(), view.cy(), 1.25));
+$('zout').addEventListener('click', () => view.zoomAt(view.cx(), view.cy(), 0.8));
 $('zfit').addEventListener('click', () => view.home());
-$('reset').addEventListener('click', () => { sim.reset(); afterReset(); });
-window.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); setSpeed(speed ? 0 : lastSpeed); } });
+$('reset').addEventListener('click', resetAll);
 
-/* ---------------- 이벤트 */
-for (const k of Object.keys(EVENTS)) $('ev_' + k).addEventListener('click', () => { sim.startEvent(k); paintEvents(); });
+// 설정 서랍과 리포트 시트
+function setDrawer(on) { $('drawer').classList.toggle('on', on); $('setBtn').setAttribute('aria-pressed', String(on)); }
+$('setBtn').addEventListener('click', () => { const on = !$('drawer').classList.contains('on'); if (on && !$('frame').classList.contains('rclosed')) setPanel(false); setDrawer(on); });
+$('setClose').addEventListener('click', () => setDrawer(false));
+let cmpDone = false;
+function openSheet(run) { $('sheet').hidden = false; if (run && !cmpDone) $('cmpRun').click(); }
+$('cmpOpen').addEventListener('click', () => openSheet(true));
+document.querySelectorAll('[data-report]').forEach(b => b.addEventListener('click', () => openSheet(false)));
+$('sheetClose').addEventListener('click', () => { $('sheet').hidden = true; });
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('sheet').hidden = true; setDrawer(false); }
+  if (e.code === 'Space' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); setSpeed(speed ? 0 : lastSpeed); }
+});
+
+// 오른쪽 A·B 비교 패널: 접어 두고, 누르면 펼침
+function setPanel(on) {
+  $('frame').classList.toggle('rclosed', !on); $('panelBtn').setAttribute('aria-pressed', String(on));
+  $('panelBtn').setAttribute('aria-label', on ? 'A·B 비교 패널 닫기' : 'A·B 비교 패널 열기');
+  if (on) { drawCum(); setDrawer(false); }
+  updInset();
+}
+$('panelBtn').addEventListener('click', () => setPanel($('frame').classList.contains('rclosed')));
+$('panelTab').addEventListener('click', () => setPanel(true));
+
+// 지도는 양쪽 카드 사이의 빈 가운데에 맞춥니다
+const wide = matchMedia('(min-width:1180px)');
+function updInset(snap) {
+  if (wide.matches) {
+    const fr = $('frame').getBoundingClientRect(), L = document.querySelector('.left').getBoundingClientRect(), R = document.querySelector('.right');
+    const closed = $('frame').classList.contains('rclosed');
+    view.inset = { l: L.right - fr.left + 12, r: closed ? 64 : fr.right - (R.getBoundingClientRect().left - (new DOMMatrix(getComputedStyle(R).transform).m41 || 0)) + 12, t: 70, b: 64 };
+  } else view.inset = { l: 0, r: 0, t: 0, b: 0 };
+  view.fit(snap);
+}
+window.addEventListener('resize', () => updInset());
+requestAnimationFrame(() => updInset(true));
+
+/* ---------------- 이벤트 (A와 B에 같이) */
+for (const k of Object.keys(EVENTS)) $('ev_' + k).addEventListener('click', () => { sims.A.startEvent(k); sims.B.startEvent(k); paintEvents(); });
 function paintEvents() { for (const k of Object.keys(EVENTS)) $('ev_' + k).setAttribute('aria-pressed', String(!!sim.ev && sim.ev.type === k)); }
 function paintBanner() {
   const e = stats.ev, b = $('banner');
@@ -1510,10 +2184,11 @@ function paintBanner() {
   if (e.phase === 'gather') { $('bText').innerHTML = `<b>${e.name}</b> · 모이는 중 ${e.arrived}/${e.joined}명 · ${Math.round(e.elapsed)}초 경과`; $('bBar').style.width = (e.joined ? e.arrived / e.joined * 100 : 0) + '%'; }
   else { $('bText').innerHTML = `<b>${e.name}</b> · 모두 모였어요 (${Math.round(e.gatherTime)}초 걸림) · ${Math.max(0, Math.ceil(e.holdT))}초 뒤 자유 놀이`; $('bBar').style.width = (100 - e.holdT / e.hold * 100) + '%'; }
 }
-let evLogN = 0;
+let evLogN = -1;
 function paintEvLog() {
-  if (sim.evLog.length === evLogN) return; evLogN = sim.evLog.length;
-  const rows = sim.evLog.slice(-4).reverse().map(e => `<tr><td>${e.name}</td><td>${e.gatherTime == null ? '중단' : Math.round(e.gatherTime) + '초'}</td><td>${e.arrived}/${e.joined}명</td></tr>`).join('');
+  const n = sims.A.evLog.length + sims.B.evLog.length; if (n === evLogN) return; evLogN = n;
+  const row = (s, k) => s.evLog.slice(-3).reverse().map(e => `<tr><td>${k} · ${e.name}</td><td>${e.gatherTime == null ? '중단' : Math.round(e.gatherTime) + '초'}</td><td>${e.arrived}/${e.joined}명</td></tr>`).join('');
+  const rows = row(sims.A, 'A') + row(sims.B, 'B');
   $('evLog').innerHTML = rows ? `<table><tr><th>최근 이벤트</th><th>모이는 데</th><th>도착</th></tr>${rows}</table>` : '';
 }
 
@@ -1529,45 +2204,197 @@ cv.addEventListener('pointerup', e => { cv.classList.remove('drag'); if (drag &&
 cv.addEventListener('pointerleave', () => { hoverId = null; view.hover = null; });
 cv.addEventListener('wheel', e => { e.preventDefault(); const [mx, my] = mpos(e); view.zoomAt(mx, my, e.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
 
-/* ---------------- 통계 카드 */
-const f1 = s => s == null ? '—' : s.toFixed(1);
-const CARDS = [
-  ['total', '전체 어린이', s => s.total, '명', 'key'], ['onStair', '계단 이용 중', s => s.onStair, '명', 'key'],
-  ['up', '상행 중', s => s.up, '명', 'up'], ['down', '하행 중', s => s.down, '명', 'down'],
-  ['waiting', '대기 중', s => s.waiting, '명', ''], ['playing', '놀이 중', s => s.playing, '명', ''],
-  ['reading', '독서 중', s => s.reading, '명', ''], ['avgWait', '계단 평균 대기', s => f1(s.avgWait), '초', ''],
-  ['avgStairTime', '계단 평균 이동', s => f1(s.avgStairTime), '초', ''], ['thr', '최근 1분 계단 통과', s => s.throughputMin == null ? '—' : Math.round(s.throughputMin), '명/분', ''],
-  ['dens', '계단 주변 혼잡도', s => s.density.toFixed(2), '명/m²', ''], ['handle', '손잡이 사용 누적', s => sim.rails.length ? s.handleUses : '—', sim.rails.length ? '회' : '', '']
-];
-$('stats').innerHTML = CARDS.map(([k, n, , u, c]) => `<div class="st ${c}"><small id="sl_${k}">${n}</small><b><span id="sv_${k}">0</span><em id="su_${k}">${u}</em></b></div>`).join('');
+/* ---------------- 지금 보고 있는 계단 (왼쪽 카드) */
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function paintStats() {
-  for (const [k, , f] of CARDS) { const v = String(f(stats)); const el = $('sv_' + k); if (el.textContent !== v) el.textContent = v; }
-  $('su_handle').textContent = sim.rails.length ? '회' : '';
-  $('sl_waiting').textContent = sim.rails.length ? `대기 (손잡이 기다림 ${stats.waitHandle})` : '대기 중';
-  $('sl_dens').textContent = '계단 혼잡 · ' + (stats.density < 0.15 ? '낮음' : stats.density < 0.35 ? '보통' : stats.density < 0.6 ? '높음' : '매우 높음');
-  $('sl_handle').textContent = sim.rails.length ? `손잡이 사용 (호출 ${stats.calls}회)` : '손잡이 (시나리오 B)';
-  const t = 9 * 60 + Math.floor(sim.time) % 600, hh = Math.floor(t / 60), mm = t % 60;
-  $('cClock').textContent = (hh < 12 ? '오전 ' : '오후 ') + ((hh - 1) % 12 + 1) + ':' + String(mm).padStart(2, '0');
+  const f = stats.safety;
+  $('lOn').textContent = f.onKids; $('lTw').textContent = f.twisted; $('lNurse').textContent = `${f.nurseNow}/4`;
+  paintIncident(f);
+  $('cClock').textContent = speed ? fmtT(sims.A.time) : fmtT(sims.A.time) + ' · 일시정지';
   $('cKids').textContent = stats.total + '명'; $('cTeach').textContent = stats.teachers + '명';
-  spark(); paintBanner(); paintEvents(); paintEvLog();
-}
-function spark() {
-  const svg = $('spark'), H = sim.history, w = svg.clientWidth || 600, h = svg.clientHeight || 70;
-  if (H.length < 2) { svg.innerHTML = ''; return; }
-  const max = Math.max(4, ...H.map(p => Math.max(p.on, p.wait))), n = 150;
-  const path = key => H.map((p, i) => `${i ? 'L' : 'M'}${((i + n - H.length) / (n - 1) * w).toFixed(1)},${(h - 6 - p[key] / max * (h - 16)).toFixed(1)}`).join('');
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.innerHTML = `<line x1="0" x2="${w}" y1="${h - 6}" y2="${h - 6}" stroke="#e3e0e8"/><text x="${w - 4}" y="12" text-anchor="end" font-size="12" fill="#6b6776">최대 ${max}명</text><path d="${path('on')}" fill="none" stroke="#d8a400" stroke-width="2"/><path d="${path('wait')}" fill="none" stroke="#7f72b0" stroke-width="2"/>`;
+  if (replay) paintReplay();
+  paintBanner(); paintEvents(); paintEvLog();
 }
 
-/* ---------------- 유저 저니 */
+// 계단 정지 알림: 누가 넘어졌고 선생님이 어디쯤 오고 있는지
+const PH = { wait: '선생님을 기다리는 중', come: '오는 중', lift: '아이를 일으키는 중', escort: '아이와 2층 보건실로 가는 중' };
+function paintIncident(f) {
+  const r = f.rescues.filter(q => PH[q.ph]), el = $('inc');
+  if (!r.length || !f.frozen) { el.hidden = true; return; }
+  el.hidden = false;
+  const q = r[0], who = q.teacher && q.ph !== 'wait' ? `${q.teacher} ${PH[q.ph]}` : PH[q.ph];
+  const h = `<b>계단 정지</b> <span>${ga(q.kid)} 넘어졌어요 · ${who} · ${Math.round(q.t)}초${r.length > 1 ? ` · 외 ${r.length - 1}명` : ''}</span>`;
+  if ($('incText').innerHTML !== h) $('incText').innerHTML = h;
+}
+
+/* ---------------- A vs B 안전성 비교 (오른쪽 카드) */
+function cmpData() {
+  const o = {};
+  for (const k of ['A', 'B']) {
+    const s = sims[k], sf = s.safe, su = s.summary(), dTot = sf.dist.none + sf.dist.wall + sf.dist.handle;
+    const near = Math.max(0, sf.near - forced[k].near), falls = Math.max(0, sf.falls - forced[k].falls);
+    o[k] = { s, su, near, falls, trips: sf.trips, exp: sf.expTotal, expPer100: su.safety.expPer100, per100: sf.trips ? (near + falls) / sf.trips * 100 : null,
+      handleShare: dTot ? sf.dist.handle / dTot : null, fallBlock: sf.fallBlock };
+  }
+  return o;
+}
+// 두 막대: A(보라)와 B(노랑). 값과 글자 A/B를 늘 함께 보여서 색만으로 구분하지 않아요.
+const nf = (v, d = 1) => v == null ? '—' : v.toFixed(d);
+function pair(label, a, b, o = {}) {
+  const fmt = o.fmt || (v => nf(v)), max = o.max ?? Math.max(a || 0, b || 0, 1e-9);
+  const w = v => v == null ? 0 : Math.max(v > 0 ? 2 : 0, Math.min(100, v / max * 100));
+  let dl = '';
+  if (a != null && b != null) {
+    const hi = o.better === 'high', diff = b - a;
+    if (o.pp) { const p = Math.round(diff * 100); dl = p === 0 ? '<em>차이 없음</em>' : `<em class="${(p < 0) !== hi ? 'good' : 'bad'}">B ${p < 0 ? '▼' : '▲'} ${Math.abs(p)}%p</em>`; }
+    else if (a > 0) { const r = Math.round(diff / a * 100); dl = r === 0 ? '<em>차이 없음</em>' : `<em class="${(r < 0) !== hi ? 'good' : 'bad'}">B ${r < 0 ? '▼' : '▲'} ${Math.abs(r)}%</em>`; }
+  }
+  return `<div class="pr"><div class="prh"><span>${label}</span>${dl}</div>` +
+    `<div class="br a"><span>A</span><div class="t"><i style="width:${w(a)}%"></i></div><b>${fmt(a)}</b></div>` +
+    `<div class="br b"><span>B</span><div class="t"><i style="width:${w(b)}%"></i></div><b>${fmt(b)}</b></div></div>`;
+}
+const pc = v => v == null ? '—' : Math.round(v * 100) + '%';
+const setHTML = (id, h) => { const el = $(id); if (el.innerHTML !== h) el.innerHTML = h; };
+function dots(n, f) { const cap = 40, show = Math.min(cap, n + f), ff = Math.min(f, show); let h = ''; for (let i = 0; i < show; i++) h += `<i class="${i < ff ? 'f' : 'n'}"></i>`; if (n + f > cap) h += `<small>+${n + f - cap}</small>`; return h || '<small>아직 없음</small>'; }
+
+let C = null;
+function paintCompare() {
+  C = cmpData(); const A = C.A, B = C.B, n = Math.min(A.trips, B.trips);
+  // 1. 휘청일 위험
+  if (n >= 1 && A.expPer100 > 0 && B.expPer100 != null) {
+    const red = 1 - B.expPer100 / A.expPer100;
+    $('hBig').textContent = Math.abs(Math.round(red * 100)) + '%';
+    $('hBigSub').textContent = (red >= 0 ? 'B에서 줄어듦' : 'B에서 늘어남') + (n < 10 ? ' · 초기값' : '');
+    $('hVal').style.strokeDasharray = `${Math.min(1, Math.abs(red)) * 2 * Math.PI * 50} 400`; $('hVal').parentNode.parentNode.classList.toggle('up', red < 0);
+  } else { $('hBig').textContent = '—'; $('hBigSub').textContent = ''; $('hVal').style.strokeDasharray = '0 400'; }
+  setHTML('hBars', pair('예상 휘청임 · 100회당', A.expPer100, B.expPer100) + pair('실제 휘청임·넘어짐 · 100회당', A.per100, B.per100));
+  // 왼쪽: B가 A보다 얼마나 안전한지 (예상 휘청임 + 예상 넘어짐, 100회 이동당)
+  const fa = A.su.safety.expFallPer100, fb = B.su.safety.expFallPer100;
+  if (n >= 1 && A.expPer100 > 0 && B.expPer100 > 0) {
+    const x = A.expPer100 / B.expPer100;
+    $('sX').textContent = x >= 10 ? '10배+' : x.toFixed(1) + '배'; $('sXu').textContent = x >= 1 ? '더 안전' : '덜 안전'; $('sXu').style.color = x >= 1 ? '' : 'var(--red)';
+    setHTML('sRed', `위험 <b>${x >= 1 ? '−' : '+'}${Math.abs(Math.round((1 - 1 / x) * 100))}%</b> · 넘어짐 ${fa.toFixed(2)} → <b>${fb.toFixed(2)}</b>${n < 10 ? ' · 초기값' : ''}`);
+    const grp = (title, a, b, d) => { const m = Math.max(a, b, 1e-9), h = v => Math.max(2, v / m * 64).toFixed(1);
+      return `<div class="vg"><h4>${title}</h4><div class="vplot"><div class="vcol a"><b>${a.toFixed(d)}</b><i style="height:${h(a)}px"></i></div><div class="vcol b"><b>${b.toFixed(d)}</b><i style="height:${h(b)}px"></i></div></div><div class="vlab"><span>A</span><span>B</span></div></div>`; };
+    setHTML('sStk', `<div class="vb2">${grp('휘청임', A.expPer100, B.expPer100, 1)}${grp('넘어짐', fa, fb, 2)}</div>`);
+  } else { $('sX').textContent = '—'; setHTML('sRed', ''); setHTML('sStk', ''); }
+  // 오른쪽 링: 지도에 보이는 계단의 휘청일 확률 (계단 1회 이동당, 0~10% 눈금)
+  const me = C[scen], ot = C[scen === 'A' ? 'B' : 'A'];
+  $('rPct').textContent = me.trips >= 1 && me.expPer100 != null ? me.expPer100.toFixed(1) + '%' : '—';
+  setHTML('rOther', ot.trips >= 1 && ot.expPer100 != null ? `<i class="sw ${scen === 'A' ? 'b' : 'a'}"></i>${scen === 'A' ? 'B' : 'A'} ${ot.expPer100.toFixed(1)}%` : '');
+  // 2. 실제로 일어난 일
+  $('dSub').textContent = `이동 A ${A.trips} · B ${B.trips}`;
+  setHTML('dA', dots(A.near, A.falls)); setHTML('dB', dots(B.near, B.falls));
+  $('dAn').textContent = `넘어짐 ${A.falls}`; $('dBn').textContent = `넘어짐 ${B.falls}`;
+  setHTML('dBlock', pair('계단 멈춘 시간', A.fallBlock, B.fallBlock, { fmt: v => Math.round(v) + '초' }));
+  setHTML('dNurse', pair('보건실', A.su.safety.nurseVisits, B.su.safety.nurseVisits, { fmt: v => v + '명' }) +
+    pair('선생님 도착 (평균)', A.su.safety.respAvg, B.su.safety.respAvg, { fmt: v => v == null ? '—' : v.toFixed(1) + '초' }));
+  // 3. 가장 위험한 단 (A 기준 상위 3개, 같은 단을 B에서)
+  const top = A.s.riskySteps(3), bs = B.s.safe;
+  setHTML('stepBars', top.length ? top.map(o => { const b = bs.riskN[o.k] >= 3 ? bs.riskSum[o.k] / bs.riskN[o.k] * 100 : null; return pair(stepName(A.s.world.stair, o.k), o.per100, b, { fmt: v => nf(v, 2), max: Math.max(top[0].per100, b || 0) }); }).join('') : '<p class="note">—</p>');
+  // 4. 안전의 대가: 시간
+  const ok3 = n >= 3, g = v => ok3 ? v : null;   // 이동이 너무 적으면 시간 비교는 아직 숨김
+  setHTML('tBars', pair('계단 이동 (초)', g(A.su.avgStairTime), g(B.su.avgStairTime)) + pair('대기 (초)', g(A.su.avgWait), g(B.su.avgWait)) +
+    pair('통과 (명/시간)', g(A.su.throughputHour), g(B.su.throughputHour), { fmt: v => v == null ? '—' : Math.round(v), better: 'high' }));
+  $('repSub').textContent = fmtT(sims.A.time);
+  drawCum();
+}
+function sampleHist() {
+  if (sims.A.time < histNext) return; histNext = sims.A.time + histDt;
+  hist.push({ t: sims.A.time, a: sims.A.safe.expTotal, b: sims.B.safe.expTotal });
+  if (hist.length > 240) { hist = hist.filter((_, i) => i % 2 === 0 || i === hist.length - 1); histDt *= 2; }
+}
+let cumGeo = null;
+function drawCum() {
+  const svg = $('cum'), W = svg.clientWidth || 300, H = 120, m = { l: 26, r: 40, t: 8, b: 20 };
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (hist.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="12" fill="var(--mute)">기록 모으는 중…</text>`; cumGeo = null; return; }
+  const t1 = hist[hist.length - 1].t, ym = Math.max(0.5, ...hist.map(p => Math.max(p.a, p.b))) * 1.1;
+  const X = t => m.l + t / t1 * (W - m.l - m.r), Y = v => m.t + (1 - v / ym) * (H - m.t - m.b);
+  let g = '';
+  for (let i = 0; i <= 2; i++) { const v = ym * i / 2, y = Y(v); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l - 5}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--mute)">${v < 10 ? v.toFixed(1) : Math.round(v)}</text>`; }
+  g += `<text x="${m.l}" y="${H - 4}" font-size="10.5" fill="var(--mute)">0:00</text><text x="${W - m.r}" y="${H - 4}" text-anchor="end" font-size="10.5" fill="var(--mute)">${fmtT(t1)}</text>`;
+  const path = k => hist.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p[k]).toFixed(1)}`).join('');
+  const la = hist[hist.length - 1];
+  g += `<path d="${path('a')}" fill="none" stroke="var(--cA)" stroke-width="2" stroke-linejoin="round"/><path d="${path('b')}" fill="none" stroke="var(--cB)" stroke-width="2" stroke-linejoin="round"/>`;
+  // 끝점 이름표 (겹치지 않게 벌림)
+  let ya = Y(la.a), yb = Y(la.b); if (Math.abs(ya - yb) < 13) { const mid = (ya + yb) / 2, s = ya <= yb ? -1 : 1; ya = mid + s * 6.5; yb = mid - s * 6.5; }
+  g += `<circle cx="${X(la.t)}" cy="${Y(la.a)}" r="3.5" fill="var(--cA)"/><circle cx="${X(la.t)}" cy="${Y(la.b)}" r="3.5" fill="var(--cB)"/>`;
+  g += `<text x="${X(la.t) + 7}" y="${ya + 4}" font-size="11.5" font-weight="700" fill="var(--ink)">A ${la.a.toFixed(1)}</text><text x="${X(la.t) + 7}" y="${yb + 4}" font-size="11.5" font-weight="700" fill="var(--ink)">B ${la.b.toFixed(1)}</text>`;
+  g += `<g id="cumX" style="display:none"><line y1="${m.t}" y2="${H - m.b}" stroke="var(--mute)" stroke-dasharray="3 3"/><circle r="4" fill="var(--cA)" stroke="var(--solid)" stroke-width="2"/><circle r="4" fill="var(--cB)" stroke="var(--solid)" stroke-width="2"/></g>`;
+  g += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>`;
+  svg.innerHTML = g; cumGeo = { X, Y, W, pts: hist.slice() };
+  if (cumHover != null) cumMove(cumHover);
+}
+let cumHover = null;
+function cumMove(clientX) {
+  cumHover = clientX; if (!cumGeo) return;
+  const svg = $('cum'), r = svg.getBoundingClientRect(), k = r.width / cumGeo.W, x = (clientX - r.left) / k;
+  let best = cumGeo.pts[0]; for (const p of cumGeo.pts) if (Math.abs(cumGeo.X(p.t) - x) < Math.abs(cumGeo.X(best.t) - x)) best = p;
+  const gx = svg.querySelector('#cumX'); if (!gx) return; gx.style.display = '';
+  const px = cumGeo.X(best.t), [ln, ca, cb] = gx.children;
+  ln.setAttribute('x1', px); ln.setAttribute('x2', px); ca.setAttribute('cx', px); ca.setAttribute('cy', cumGeo.Y(best.a)); cb.setAttribute('cx', px); cb.setAttribute('cy', cumGeo.Y(best.b));
+  const tip = $('cumTip'); tip.innerHTML = `<b>${fmtT(best.t)}</b><br>A 일반 계단 ${best.a.toFixed(1)}회<br>B 손잡이 레일 ${best.b.toFixed(1)}회`;
+  tip.style.left = px * k + 'px'; tip.style.top = cumGeo.Y(Math.max(best.a, best.b)) * k + 'px'; tip.classList.add('on');
+}
+$('cum').addEventListener('pointermove', e => cumMove(e.clientX));
+$('cum').addEventListener('pointerleave', () => { cumHover = null; $('cumTip').classList.remove('on'); const gx = $('cum').querySelector('#cumX'); if (gx) gx.style.display = 'none'; });
+
+/* ---------------- 넘어짐 재현 */
+const ga = n => { const c = n.charCodeAt(n.length - 1) - 0xac00; return n + (c >= 0 && c % 28 ? '이가' : '가'); };
+let replay = null;
+function doReplay() {
+  const sf = sim.safe, n0 = sf.near, f0 = sf.falls;
+  const a = sim.forceStumble();
+  if (!a) { showToast('계단 위에 아이가 없어요. 아이가 계단에 오르면 다시 눌러 주세요.', false); return; }
+  forced[scen].near += sf.near - n0; forced[scen].falls += sf.falls - f0;
+  view.focusStair(); view.selected = a.id; renderWho();
+  replay = { id: a.id, t: 0, prev: speed, sup: a.sup }; setSpeed(0.5);
+  paintReplay();
+}
+function paintReplay() {
+  if (!replay) return; const a = sim.agents.find(b => b.id === replay.id); if (!a) { replay = null; return; }
+  const blocked = sim.onStair.filter(b => b.stopped).length, other = scen === 'B' ? 'A · 일반 계단' : 'B · 손잡이 레일';
+  const msg = replay.sup === 'handle'
+    ? `<b>${ga(a.name)}</b> 휘청였지만 <span class="good">앞의 손잡이를 짚고 바로 버텼어요.</span> 몸이 이동 방향을 보고 있어서 손이 바로 앞에 있어요.`
+    : `<b>${ga(a.name)}</b> 휘청였어요. ${SUPPORT_NAME[replay.sup]} 상태라 <span class="bad">버티지 못하고 넘어졌어요.</span> 계단이 멈추고` + (blocked ? ` <b>${blocked}명</b>이 그 자리에서` : '') + ` 선생님을 기다려요. 선생님이 아이를 2층 보건실로 데려가요.`;
+  showToast(msg, true, `${other}에서 같은 장면 보기`);
+}
+function showToast(html, other, otherLabel) { $('sText').innerHTML = html; $('sOther').style.display = other ? '' : 'none'; if (otherLabel) $('sOther').textContent = otherLabel; $('sToast').classList.add('on'); }
+function hideToast() { $('sToast').classList.remove('on'); }
+let pendingReplay = false;
+$('replay').addEventListener('click', doReplay);
+$('sClose').addEventListener('click', () => { hideToast(); if (replay) { setSpeed(replay.prev || lastSpeed); replay = null; } });
+$('sOther').addEventListener('click', () => { const sc = scen === 'B' ? 'A' : 'B'; if (replay) setSpeed(replay.prev || lastSpeed); replay = null; hideToast(); switchScen(sc); pendingReplay = true; showToast('아이가 계단 가운데에 올 때까지 잠시 기다리는 중…', false); });
+function replayTick(dt) {
+  if (pendingReplay && sim.onStair.some(a => a.kind === 'kid' && !a.wob && !a.fall && a.s > 0.8 && a.s < sim.world.stair.run - 0.8)) { pendingReplay = false; doReplay(); }
+  if (replay) { replay.t += dt; if (replay.t > 7 && replay.prev != null) { setSpeed(replay.prev || lastSpeed); replay.prev = null; } }
+}
+
+/* ---------------- 처음 안내 (문제 → 디자인 → 비교) */
+const GUIDE = [
+  { t: '문제: 어른 높이 난간은 아이 몸을 틀게 해요', p: '벽 난간(850mm)을 잡으려면 아이는 <b>몸을 옆으로 틀어야</b> 해요. 그러면 시선, 몸 방향, 이동 방향이 어긋나요(<b>빨간 화살표</b>). 키가 작아 난간에 손이 닿지 않는 아이는 발 두 개로만 버텨요.', b: '다음: 디자인', go: () => switchScen('A') },
+  { t: '디자인: 앞에 있는 손잡이를 밀며 오르내려요', p: '700mm 높이 손잡이가 아이 <b>바로 앞</b>에 있어요. 손잡이를 밀면서 걸으니 세 방향이 하나로 겹치고(<b>노란 화살표</b>), 발·발·손 3점으로 몸을 받쳐요.', b: '다음: 비교', go: () => switchScen('B') },
+  { t: '비교: A와 B는 지금 동시에 돌아가요', p: '같은 아이들이 두 계단을 동시에 오르내려요. 오른쪽 <b>비교 패널</b>(위쪽 차트 아이콘)에서 휘청임·넘어짐이 얼마나 줄고 시간은 얼마나 드는지 실시간으로 비교해요.', b: '시작하기', go: () => setPanel(true) }
+];
+let gi = 0;
+function openGuide() { gi = 0; $('guide').hidden = false; GUIDE[0].go(); view.focusStair(); if (!view.safeOn) $('tSafe').click(); paintGuide(); }
+function paintGuide() { const g = GUIDE[gi]; $('gTitle').textContent = g.t; $('gText').innerHTML = g.p; $('gNext').textContent = g.b; document.querySelectorAll('.gsteps span').forEach(x => x.classList.toggle('on', +x.dataset.g === gi)); }
+function closeGuide() { $('guide').hidden = true; try { localStorage.setItem('kf_guide', '1'); } catch (_) {} }
+$('gNext').addEventListener('click', () => { if (gi === GUIDE.length - 1) { closeGuide(); view.home(); return; } gi++; if (GUIDE[gi].go) GUIDE[gi].go(); paintGuide(); });
+$('gSkip').addEventListener('click', closeGuide);
+$('gOpen').addEventListener('click', openGuide);
+{ let seen = false; try { seen = localStorage.getItem('kf_guide') === '1'; } catch (_) {} if (!seen) setTimeout(openGuide, 400); }
+
+/* ---------------- 유저 저니 (아이를 누르면 지도 위 카드) */
 const zoneName = id => id === 'stair' ? '계단' : id === 'sliderun' ? '미끄럼틀 타기' : id.startsWith('ev:') ? (EVENTS[id.slice(3)]?.name || '이벤트') : (sim.world.zones.find(z => z.id === id)?.name || id);
 function renderWho() {
   const a = sim.agents.find(b => b.id === view.selected), box = $('who');
-  if (!a) { box.innerHTML = '<p class="note" style="margin:0">지도에서 아이를 누르면 지나온 길이 노란 선(상행)과 보라 선(하행)으로 표시되고, 방문 순서와 구역별 머문 시간이 나옵니다.</p>'; return; }
+  if (!a) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
   const T = a.kind === 'teacher';
-  box.innerHTML = `<div class="who"><div class="av"></div><div><b id="wName"></b><p id="wState"></p></div></div>` + (T ? '' : `<div class="facts"><div>계단 상행<b id="wUp"></b></div><div>계단 하행<b id="wDown"></b></div><div>미끄럼틀<b id="wSlide"></b></div></div><div class="jr" id="wJr"></div><table id="wDwell"></table>`) + `<button class="btn full" id="wClear" style="width:100%;margin-top:10px">선택 해제</button>`;
-  box.querySelector('.av').textContent = a.name[0]; $('wName').textContent = T ? a.name : `${a.name} · 만 ${a.age}세`;
+  box.innerHTML = `<div class="wh"><div class="av"></div><div><b id="wName"></b><p id="wState"></p></div><button class="go" id="wClear" aria-label="선택 해제" style="border:0;background:transparent;cursor:pointer;width:28px;height:28px;border-radius:8px;font-size:16px;color:var(--ink)">✕</button></div>` + (T ? '' : `<div class="facts"><div>계단 상행<b id="wUp"></b></div><div>계단 하행<b id="wDown"></b></div><div>휘청임<b id="wStum"></b></div></div><div class="sect" id="wSect"></div><div class="jr" id="wJr"></div><table id="wDwell"></table>`);
+  box.querySelector('.av').textContent = a.name[0]; $('wName').textContent = T ? a.name : `${a.name} · 만 ${a.age}세 · ${scen}`;
   $('wClear').addEventListener('click', () => { view.selected = null; renderWho(); });
   updWho();
 }
@@ -1576,19 +2403,51 @@ function updWho() {
   const z = sim.inZone(a);
   $('wState').textContent = STATES[a.state] + (a.doing ? ' · ' + a.doing : '') + (a.handle ? ' · 손잡이 사용' : '') + (z ? ' · ' + z.name : a.mode === 'stair' ? ' · 계단 위' : '');
   if (a.kind === 'teacher') return;
-  $('wUp').textContent = a.up + '회'; $('wDown').textContent = a.down + '회'; $('wSlide').textContent = a.slides + '회';
+  $('wUp').textContent = a.up + '회'; $('wDown').textContent = a.down + '회'; $('wStum').textContent = (a.stumbles || 0) + '회';
+  $('wSect').innerHTML = sectionSVG(a);
   const jr = $('wJr'); jr.innerHTML = '';
-  a.journey.slice(-12).forEach((j, i) => {
+  a.journey.slice(-10).forEach((j, i) => {
     if (i) jr.append(Object.assign(document.createElement('em'), { textContent: '→' }));
     const s = document.createElement('span'); s.className = j.zone === 'stair' ? j.dir : j.zone === 'sliderun' ? 'sl' : j.zone.startsWith('ev:') ? 'ev' : '';
     const dur = (j.t1 ?? sim.time) - j.t0;
     s.textContent = zoneName(j.zone) + (j.zone === 'stair' ? (j.dir === 'up' ? ' ↑' : ' ↓') + (j.handle ? ' 손잡이' : '') : '') + (dur >= 1 ? ` ${Math.round(dur)}초` : ''); jr.append(s);
   });
-  const dw = Object.entries(a.dwell).sort((p, q) => q[1] - p[1]).slice(0, 5);
+  const dw = Object.entries(a.dwell).sort((p, q) => q[1] - p[1]).slice(0, 4);
   $('wDwell').innerHTML = dw.length ? `<tr><th>구역별 머문 시간</th><th>누적</th></tr>` + dw.map(([k, v]) => `<tr><td>${zoneName(k)}</td><td>${Math.round(v)}초</td></tr>`).join('') : '';
 }
 
-/* ---------------- A/B 비교 */
+/* ---------------- 아이 단면 보기 (옆에서 본 계단·아이·손잡이, 위에서 본 몸 방향) */
+const AGE_H = { 3: 0.96, 4: 1.03, 5: 1.10, 6: 1.16 };   // 만 나이별 평균 키 (m, 어림값)
+function sectionSVG(a) {
+  if (a.mode !== 'stair' || !a.sup) return `<p style="margin:2px">계단에 있을 때 이 아이를 옆에서 본 단면이 나와요. 지금은 ${STATES[a.state]} 중.</p>`;
+  const S = sim.world.stair, k = 118, up = a.dir === 'up', H = AGE_H[a.age] || 1.08, r = S.r * k, t = S.T * k;
+  const ox = 150, oy = 175;   // 아이가 선 단 코 위치
+  let steps = `M${ox - 4 * t},${oy + 3 * r}`; for (let i = -3; i <= 3; i++) { const x = ox + i * t, y = oy - i * r; steps += ` L${x},${y + r} L${x},${y}`; } steps += ` L${ox + 4 * t},${oy - 3 * r} L${ox + 4 * t},${oy + 4 * r} L${ox - 4 * t},${oy + 4 * r}Z`;
+  const fx = up ? 1 : -1, slope = r / t, railH = (a.sup === 'handle' ? 0.70 : 0.85) * k;
+  const railY = x => oy - (x - ox) * slope - railH, x0 = ox - 4 * t, x1 = ox + 4 * t;
+  const fall = a.fall > 0, wob = a.wob > 0, lean = fall ? 70 : wob ? 14 * Math.sin(sim.time * 30) : 0;
+  const bx = ox + t * 0.5, by = oy, hipY = by - H * 0.5 * k, shY = by - H * 0.8 * k, headY = by - H * 0.92 * k;
+  const rot = `rotate(${lean * fx} ${bx} ${by})`;
+  const gx = a.sup === 'handle' ? bx + fx * 0.32 * k : bx + fx * 0.05 * k, gy = railY(gx);
+  const hand = a.sup !== 'none' && !fall ? `<line x1="${bx}" y1="${shY}" x2="${gx}" y2="${gy}" stroke="#57525f" stroke-width="4" stroke-linecap="round"/>` : `<line x1="${bx}" y1="${shY}" x2="${bx - fx * 8}" y2="${shY + 28}" stroke="#57525f" stroke-width="4" stroke-linecap="round"/>`;
+  const rail = a.sup === 'handle' ? `<line x1="${x0}" y1="${railY(x0)}" x2="${x1}" y2="${railY(x1)}" stroke="#9a92ab" stroke-width="3"/><circle cx="${gx}" cy="${gy}" r="5" fill="#f2c418" stroke="#b88f00"/>`
+    : `<line x1="${x0}" y1="${railY(x0)}" x2="${x1}" y2="${railY(x1)}" stroke="#9a92ab" stroke-width="3" stroke-dasharray="${a.sup === 'wall' ? '0' : '5 4'}" opacity="${a.sup === 'wall' ? 1 : 0.5}"/>`;
+  const railLbl = a.sup === 'handle' ? '손잡이 700mm' : a.sup === 'wall' ? '벽 난간 850mm' : '난간 없음 (이 레인)';
+  const tw = (a.twist || 0) * Math.PI / 180, cx = 340, cy = 70, L = 30, mx = cx + L, bxx = cx + L * Math.cos(tw), byy = cy - a.twSide * L * Math.sin(tw);
+  const ok = (a.twist || 0) < 10, bodyCol = ok ? '#f2c418' : '#e24a3a';
+  const svg = `<svg viewBox="0 0 400 210" role="img" aria-label="${a.name} 단면"><path d="${steps}" fill="#dcd6e8" stroke="#b9b0cc"/>${rail}
+  <text x="${x1 - 4}" y="${railY(x1) - 8}" text-anchor="end" font-size="12" fill="#6b6776">${railLbl}</text>
+  <g transform="${rot}"><line x1="${bx - 5}" y1="${by}" x2="${bx}" y2="${hipY}" stroke="${a.tone}" stroke-width="5" stroke-linecap="round"/><line x1="${bx + 5 * fx}" y1="${by - r}" x2="${bx}" y2="${hipY}" stroke="${a.tone}" stroke-width="5" stroke-linecap="round"/>
+  <line x1="${bx}" y1="${hipY}" x2="${bx}" y2="${shY}" stroke="${a.tone}" stroke-width="9" stroke-linecap="round"/>${hand}<circle cx="${bx}" cy="${headY}" r="${0.1 * k}" fill="#57525f"/></g>
+  <line x1="${bx + 28}" y1="${by}" x2="${bx + 28}" y2="${shY}" stroke="#c4bfcf"/><text x="${bx + 32}" y="${shY + 4}" font-size="11" fill="#6b6776">어깨 ${Math.round(H * 80)}cm</text>
+  <g transform="scale(${fx > 0 ? 1 : -1} 1)" transform-origin="${cx} ${cy}"><circle cx="${cx}" cy="${cy}" r="38" fill="#fff" stroke="#e3e0e8"/><line x1="${cx}" y1="${cy}" x2="${mx}" y2="${cy}" stroke="#1d1c22" stroke-width="3" opacity=".55"/><polygon points="${mx + 6},${cy} ${mx - 3},${cy - 5} ${mx - 3},${cy + 5}" fill="#1d1c22" opacity=".55"/>
+  <line x1="${cx}" y1="${cy}" x2="${bxx}" y2="${byy}" stroke="${bodyCol}" stroke-width="3"/><circle cx="${bxx}" cy="${byy}" r="4" fill="${bodyCol}"/></g>
+  <text x="${cx}" y="${cy + 56}" text-anchor="middle" font-size="12" fill="#6b6776">위에서 본 몸 방향</text>
+  <text x="${cx}" y="${cy + 72}" text-anchor="middle" font-size="13" font-weight="700" fill="${ok ? '#2e9b68' : '#e24a3a'}">${ok ? '이동 방향과 일치' : '몸 틀어짐 ' + Math.round(a.twist) + '°'}</text></svg>`;
+  return svg + `<p>${SUPPORT_NAME[a.sup]} · 만 ${a.age}세${fall ? ' · <b style="color:#e24a3a">넘어짐</b>' : wob ? ' · <b style="color:#f08a24">휘청임</b>' : ''}</p>`;
+}
+
+/* ---------------- 정밀 A/B 비교 (처음부터 따로 돌림) */
 let busy = false;
 $('cmpRun').addEventListener('click', async () => {
   if (busy) return; busy = true; const btn = $('cmpRun'); btn.disabled = true; btn.textContent = '비교 중…';
@@ -1596,20 +2455,70 @@ $('cmpRun').addEventListener('click', async () => {
   const secs = +$('cmpDur').value, script = $('cmpEv').checked ? [{ t: secs * 0.25, ev: 'story' }, { t: secs * 0.6, ev: 'lunch' }] : [];
   const params = JSON.parse(JSON.stringify({ ...sim.P, scenario: 'A' }));
   const r = await runComparison(params, secs, p => { prog.firstElementChild.style.width = (p * 100).toFixed(1) + '%'; }, script);
-  prog.style.display = 'none'; busy = false; btn.disabled = false; btn.textContent = 'A/B 비교 실행';
-  const F = { f1: v => v == null ? '—' : v.toFixed(1), f2: v => v == null ? '—' : v.toFixed(2), f0: v => v == null ? '—' : Math.round(v), pc: v => v == null ? '—' : Math.round(v * 100) + '%' };
+  prog.style.display = 'none'; busy = false; cmpDone = true; btn.disabled = false; btn.textContent = '다시 실행';
+  const F = { f1: v => v == null ? '—' : v.toFixed(1), f2: v => v == null ? '—' : v.toFixed(2), f0: v => v == null ? '—' : Math.round(v), pc: v => v == null ? '—' : Math.round(v * 100) + '%', txt: v => v == null ? '—' : v };
   const evT = (s, t) => { const e = s.events.find(x => x.type === t); return e ? e.gatherTime : null; };
   const rows = [
-    ['계단'], ['평균 계단 이동 시간 (초)', s => s.avgStairTime, 'f1'], ['평균 계단 대기 시간 (초)', s => s.avgWait, 'f1'], ['시간당 계단 통과 인원', s => s.throughputHour, 'f0'],
-    ['계단 주변 혼잡도 (명/m²)', s => s.density, 'f2'], ['최대 동시 계단 인원', s => s.peakOnStair, 'f0'], ['상행 비율', s => s.upShare, 'pc'], ['계단 마주침 (회/시간)', s => s.encountersHour, 'f0'],
+    ['안전'], ['휘청임 (100회 이동당, 예상)', s => s.safety.expPer100, 'f1'], ['실제로 휘청인 횟수 (100회 이동당)', s => s.safety.stumblesPer100, 'f1'], ['넘어짐 (100회 이동당)', s => s.safety.fallsPer100, 'f2'],
+    ['손 지지 없이 이동한 거리', s => s.safety.unsupportedShare, 'pc'], ['몸이 틀어진 채 이동한 시간', s => s.safety.twistShare, 'pc'], ['넘어짐 때문에 계단이 멈춘 시간 (초/시간)', s => s.safety.fallBlockHour, 'f0'], ['보건실에 간 아이 (명)', s => s.safety.nurseVisits, 'f0'], ['선생님이 도착하기까지 (초, 평균)', s => s.safety.respAvg, 'f1'],
+    ['가장 위험한 단', s => s.safety.top[0] ? s.safety.top[0].name : null, 'txt'],
+    ['안전의 대가: 시간'], ['평균 계단 이동 시간 (초)', s => s.avgStairTime, 'f1'], ['평균 계단 대기 시간 (초)', s => s.avgWait, 'f1'], ['시간당 계단 통과 인원', s => s.throughputHour, 'f0'],
+    ['계단'], ['계단 주변 혼잡도 (명/m²)', s => s.density, 'f2'], ['최대 동시 계단 인원', s => s.peakOnStair, 'f0'], ['상행 비율', s => s.upShare, 'pc'], ['계단 마주침 (회/시간)', s => s.encountersHour, 'f0'],
     ['손잡이 레일'], ['손잡이 이용률 (계단 진입 대비)', s => s.handleUseRate, 'pc'], ['손잡이로 이동한 시간 (초)', s => s.avgStairTimeH, 'f1'], ['손잡이 없이 이동한 시간 (초)', s => s.avgStairTimeN, 'f1'],
     ['손잡이 호출 (회/시간)', s => s.callsHour, 'f0'], ['손잡이 자동 귀환 (회/시간)', s => s.returnsHour, 'f0'], ['줄 맨 앞에서 손잡이 기다린 시간 (초)', s => s.handleWaitAvg, 'f1'],
     ['동선'], ...(script.length ? [['이야기 시간 모이는 데 (초)', s => evT(s, 'story'), 'f0'], ['점심시간 모이는 데 (초)', s => evT(s, 'lunch'), 'f0']] : []),
     ['어린이 1명당 방문 구역 수', s => s.zonesPerChild, 'f1'], ['내려갈 때 미끄럼틀 비율', s => s.slideShare, 'pc']
   ];
-  const diff = (a, b, k) => { if (a == null || b == null) return '—'; const d = b - a; const s = k === 'pc' ? Math.round(d * 100) + '%p' : k === 'f2' ? d.toFixed(2) : k === 'f0' ? Math.round(d) : d.toFixed(1); return (d > 0 ? '+' : '') + s; };
-  $('cmpOut').innerHTML = `<table><tr><th>${secs / 60}분 · 어린이 ${sim.P.childCount}명</th><th>A</th><th>B</th><th>B−A</th></tr>` + rows.map(r0 => r0.length === 1 ? `<tr class="grp"><td colspan="4">${r0[0]}</td></tr>` : `<tr><td>${r0[0]}</td><td>${F[r0[2]](r0[1](r.A))}</td><td>${F[r0[2]](r0[1](r.B))}</td><td class="d">${diff(r0[1](r.A), r0[1](r.B), r0[2])}</td></tr>`).join('') + `</table><p class="note">지금 설정과 같은 랜덤 시드로 두 환경을 각각 시뮬레이션한 값입니다. 모이는 시간이 비어 있으면 제한 시간 안에 다 모이지 못한 경우예요.</p>`;
+  const diff = (a, b, k) => { if (a == null || b == null || k === 'txt') return ''; const d = b - a; const s = k === 'pc' ? Math.round(d * 100) + '%p' : k === 'f2' ? d.toFixed(2) : k === 'f0' ? Math.round(d) : d.toFixed(1); return (d > 0 ? '+' : '') + s; };
+  const a = r.A.safety.expPer100, b = r.B.safety.expPer100;
+  const head = a && b != null ? `<p style="margin:12px 0 0;font-size:15px">${secs / 60}분 동안 B의 예상 휘청임은 A의 <b>${Math.round(b / a * 100)}%</b>예요. 넘어짐 A <b>${r.A.safety.falls}회</b> · B <b>${r.B.safety.falls}회</b>.</p>` : '';
+  $('cmpOut').innerHTML = head + `<table><tr><th>${secs / 60}분 · 어린이 ${sim.P.childCount}명</th><th>A</th><th>B</th><th>B−A</th></tr>` + rows.map(r0 => r0.length === 1 ? `<tr class="grp"><td colspan="4">${r0[0]}</td></tr>` : `<tr><td>${r0[0]}</td><td>${F[r0[2]](r0[1](r.A))}</td><td>${F[r0[2]](r0[1](r.B))}</td><td class="d">${diff(r0[1](r.A), r0[1](r.B), r0[2])}</td></tr>`).join('') + `</table><p class="note">지금 설정과 같은 랜덤 시드로 두 환경을 각각 시뮬레이션한 값입니다. '예상' 휘청임은 아이가 지난 단마다의 휘청일 확률을 더한 값이라 짧은 비교에서도 흔들림이 적어요. 실제 휘청임·넘어짐 횟수는 드물게 생겨서 돌릴 때마다 달라질 수 있어요. 모이는 시간이 비어 있으면 제한 시간 안에 다 모이지 못한 경우예요.</p>`;
 });
+
+/* ---------------- 손잡이 개수별 안전·효율 그래프 */
+// 가로: 시간당 계단 통과 인원(효율), 세로: 100회 이동당 예상 휘청임(위험). 오른쪽 아래가 좋은 설계.
+let swBusy = false;
+$('swRun').addEventListener('click', async () => {
+  if (swBusy) return; swBusy = true; const btn = $('swRun'); btn.disabled = true; btn.textContent = '계산 중…';
+  const prog = $('swProg'); prog.style.display = 'block';
+  const secs = +$('cmpDur').value, params = JSON.parse(JSON.stringify(sim.P));
+  const V = [{ label: 'A', scenario: 'A' }, ...[1, 2, 3, 4, 6, 8].map(n => ({ label: 'B·' + n, scenario: 'B', handles: n }))];
+  const R = await runSweep(params, secs, V, p => { prog.firstElementChild.style.width = (p * 100).toFixed(1) + '%'; });
+  prog.style.display = 'none'; swBusy = false; btn.disabled = false; btn.textContent = '손잡이 개수별 안전·효율 그래프';
+  drawSweep(R, secs);
+});
+function drawSweep(R, secs) {
+  const W = 400, H = 250, m = { l: 44, r: 14, t: 14, b: 40 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const P = R.map(o => ({ ...o, x: o.s.throughputHour, y: o.s.safety.expPer100 ?? 0, w: o.s.avgWait }));
+  const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p * 2) / 2 * p; };
+  const xm = nice(Math.max(...P.map(p => p.x)) * 1.08), ym = nice(Math.max(...P.map(p => p.y)) * 1.1);
+  const X = v => m.l + v / xm * pw, Y = v => m.t + ph - v / ym * ph;
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const yv = ym * i / 4, y = Y(yv); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${yv.toFixed(1)}</text>`; }
+  for (let i = 0; i <= 4; i++) { const xv = xm * i / 4, x = X(xv); g += `<text x="${x}" y="${H - m.b + 16}" text-anchor="middle" font-size="11" fill="var(--mute)">${Math.round(xv)}</text>`; }
+  g += `<text x="${m.l + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">시간당 계단 통과 인원 →</text>`;
+  const bs = P.filter(p => p.scenario === 'B').sort((a, b) => a.handles - b.handles);
+  g += `<path d="${bs.map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ',' + Y(p.y).toFixed(1)).join('')}" fill="none" stroke="var(--cB)" stroke-width="2" opacity=".5"/>`;
+  const groups = [];
+  P.forEach(p => { const x = X(p.x), y = Y(p.y), g0 = groups.find(q => q.sc === p.scenario && Math.hypot(q.x - x, q.y - y) < 24); if (g0) g0.n.push(p.handles); else groups.push({ sc: p.scenario, x, y, n: [p.handles] }); });
+  for (const q of groups) g += `<text x="${q.x}" y="${q.y - 10}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)" pointer-events="none">${q.sc === 'A' ? 'A' : q.n.join('·') + '개'}</text>`;
+  P.forEach((p, i) => { const col = p.scenario === 'A' ? 'var(--cA)' : 'var(--cB)', x = X(p.x), y = Y(p.y);
+    g += `<circle cx="${x}" cy="${y}" r="5" fill="${col}" stroke="var(--solid)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="13" fill="transparent" data-i="${i}" style="cursor:pointer"/>`;
+  });
+  const rows = P.map(p => `<tr><td>${p.scenario === 'A' ? 'A · 일반 계단' : 'B · 손잡이 ' + p.handles + '개'}</td><td>${Math.round(p.x)}</td><td>${p.y.toFixed(1)}</td><td>${p.w == null ? '—' : p.w.toFixed(1)}</td></tr>`).join('');
+  const a = P[0], best = bs.filter(p => p.x >= a.x * 0.95).sort((p, q) => p.handles - q.handles)[0];
+  const msg = best ? `손잡이 <b>${best.handles}개</b>부터 A만큼 많이 지나가면서(시간당 ${Math.round(best.x)}명) 휘청임 위험은 A의 <b>${Math.round(best.y / a.y * 100)}%</b>예요.` : `이 조건에서는 손잡이를 늘려도 A만큼 많이 지나가지 못해요. 대기 시간을 함께 보세요.`;
+  $('swOut').innerHTML = `<div class="swv"><h3 style="margin:12px 0 2px;font-size:14px">안전과 효율: 손잡이 개수별 (${secs / 60}분씩)</h3><p class="note" style="margin:0 0 4px">세로: 100회 이동당 예상 휘청임 (낮을수록 안전) · 오른쪽 아래일수록 좋아요</p>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="손잡이 개수별 안전과 효율 산점도">${g}</svg><div class="swtip" id="swTip"></div></div>
+    <div class="swlg"><span><i style="background:var(--cA)"></i>A · 일반 계단</span><span><i style="background:var(--cB)"></i>B · 손잡이 레일 (점 위 숫자 = 레일당 손잡이)</span></div>
+    <p class="note">${msg}</p>
+    <details class="tbl"><summary>표로 보기</summary><table><tr><th>설정</th><th>통과/시간</th><th>휘청임/100회</th><th>평균 대기(초)</th></tr>${rows}</table></details>`;
+  const svg = $('swOut').querySelector('svg'), tip = $('swTip');
+  svg.addEventListener('pointermove', e => { const i = e.target.dataset && e.target.dataset.i; if (i == null) { tip.classList.remove('on'); return; } const p = P[+i], r = svg.getBoundingClientRect(), k = r.width / W;
+    tip.innerHTML = `<b>${p.scenario === 'A' ? 'A · 일반 계단' : 'B · 손잡이 ' + p.handles + '개'}</b><br>통과 ${Math.round(p.x)}명/시간 · 휘청임 ${p.y.toFixed(1)}/100회<br>평균 대기 ${p.w == null ? '—' : p.w.toFixed(1) + '초'} · 넘어짐 ${p.s.safety.falls}회`;
+    tip.style.left = (svg.offsetLeft + X(p.x) * k) + 'px'; tip.style.top = (svg.offsetTop + Y(p.y) * k) + 'px'; tip.classList.add('on'); });
+  svg.addEventListener('pointerleave', () => tip.classList.remove('on'));
+}
 
 /* ---------------- 외부 제어 명령 */
 window.KinderFlow = {
@@ -1619,26 +2528,30 @@ window.KinderFlow = {
   SetSpawnRate: v => { $('spawnRate').value = v; $('spawnRate').dispatchEvent(new Event('input')); },
   SetActivityDistribution: d => setParam('dist', d),
   SetSimulationSpeed: v => setSpeed(+v), PlaySimulation: () => setSpeed(lastSpeed), PauseSimulation: () => setSpeed(0),
-  ResetSimulation: () => { sim.reset(); afterReset(); },
+  ResetSimulation: resetAll,
   SetFloorView: f => { view.setFloor(f); press('floorSeg', 'f', f); },
   SetJourneyMode: on => { view.journey = !!on; $('tJourney').setAttribute('aria-pressed', String(!!on)); },
-  SetScenario: s => { setParam('scenario', s); press('scenSeg', 'sc', s); },
-  StartEvent: t => { sim.startEvent(t); paintEvents(); },
+  SetScenario: s => switchScen(s),
+  StartEvent: t => { sims.A.startEvent(t); sims.B.startEvent(t); paintEvents(); },
   SelectChild: id => { view.selected = id; renderWho(); }, FocusStair: () => view.focusStair(),
-  GetStats: () => sim.stats(), sim, view
+  SetAge: v => { setParam('age', String(v)); press('ageSeg', 'a', String(v)); }, ReplayFall: () => doReplay(), SetSafetyView: on => { if (view.safeOn !== !!on) $('tSafe').click(); },
+  GetStats: () => sim.stats(), GetComparison: () => { const c = cmpData(); return { A: c.A.su, B: c.B.su, forced: JSON.parse(JSON.stringify(forced)) }; },
+  sims, get sim() { return sim; }, view
 };
 
 /* ---------------- 루프 */
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (speed) { let s = dt * speed; while (s > 1e-6) { const h = Math.min(0.05, s); sim.step(h); s -= h; } }
+  replayTick(dt);
+  if (speed) { let s = dt * speed; while (s > 1e-6) { const h = Math.min(0.05, s); sims.A.step(h); sims.B.step(h); s -= h; } sampleHist(); }
   statsAcc += dt; if (statsAcc > 0.25) { statsAcc = 0; stats = sim.stats(); view.stats = stats; paintStats(); updWho(); }
+  cmpAcc += dt; if (cmpAcc > 0.6) { cmpAcc = 0; paintCompare(); }
   view.frame(dt, speed ? dt * speed : 0);
   const tip = $('tip'), a = hoverId != null && sim.agents.find(b => b.id === hoverId);
-  if (a) { const p = view.screenOf(a.id); if (p) { tip.classList.add('on'); tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.textContent = `${a.name} · ${a.doing || STATES[a.state]}${a.handle ? ' · 손잡이' : ''}`; } } else tip.classList.remove('on');
+  if (a) { const p = view.screenOf(a.id); if (p) { tip.classList.add('on'); tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.textContent = `${a.name} · ${a.doing || STATES[a.state]}${a.handle ? ' · 손잡이' : ''}${a.stopped ? ' · 멈춰서 기다림' : ''}`; } } else tip.classList.remove('on');
   requestAnimationFrame(loop);
 }
-view.stats = stats; paintStats();
+view.stats = stats; paintStats(); paintCompare();
 requestAnimationFrame(loop);
 
 </script>
