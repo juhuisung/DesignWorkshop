@@ -56,6 +56,7 @@ const cmp=await runComparison({childCount:30},300,null,[{t:60,ev:'story'},{t:180
   ok(healthy.every(a=>a.mode==='floor'&&a.f===0&&a.cur?.k==='act'&&a.cur.act==='event'),'skip event: child not teleported to destination');
   ok(injured&&injured.mode==='floor'&&injured.f===1&&injured.cur?.k==='act'&&injured.cur.act==='treat'&&sim.nurseUse.includes(injured),'skip event: injured child not moved to nurse');
   ok(!sim.onStair.some(a=>a.kind==='kid')&&!sim.qUp.list.some(a=>a.kind==='kid')&&!sim.qDown.list.some(a=>a.kind==='kid')&&!sim.qSlide.list.some(a=>a.kind==='kid'),'skip event: child remains in stair or queue');
+  const afterSkip=sim.time; sim.step(0.5); ok(sim.time>afterSkip,'skip event: simulation stopped');
   for(let t=0;t<100;t+=0.05) sim.step(0.05);
   ok(!injured.injured&&!sim.nurseUse.includes(injured),'skip event: nurse treatment did not finish'); }
 console.log('\nFAILS:',fails.length?fails:'none');
