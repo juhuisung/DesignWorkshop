@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KINDERAIL — 계단 안전성 비교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday and calm: a design-research tool that feels like a toy
+   IDEA one product screen: the kindergarten model floats in the middle, glass cards float around it
+   PICTURE the isometric cutaway at the centre, A vs B safety numbers on the right, live state on the left
+   COLOUR lavender-grey to warm-yellow gradient, white glass cards, violet = A (일반 계단), yellow = B (손잡이 레일)
+   TYPE IBM Plex Sans KR 700 + 400
+   LAYOUT laptop: one framed screen, cards overlay the map; under 1180px: top bar, map, then cards in flow */
+:root{color-scheme:light dark;
+  --cA:light-dark(#6a58b8,#9d8fe0);--cB:light-dark(#d4a106,#e0b52a);--red:light-dark(#d23f2f,#ff7b6b);--grn:light-dark(#23845a,#6fd3a2);
+  --outer:light-dark(#d9d8dd,#0d0c10);--g1:light-dark(#e6e5ec,#1b1a21);--g2:light-dark(#ecebf0,#1d1c23);--g3:light-dark(#f8ecc9,#2a2519);
+  --ink:light-dark(#1d1c22,#ecebf0);--mute:light-dark(#6b6776,#a6a2b1);--line:light-dark(rgba(40,30,60,.1),rgba(255,255,255,.1));
+  --glass:light-dark(rgba(255,255,255,.74),rgba(34,32,41,.8));--glassB:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.07));
+  --solid:light-dark(#ffffff,#24222b);--soft:light-dark(rgba(30,20,50,.05),rgba(255,255,255,.06));--track:light-dark(rgba(30,20,50,.08),rgba(255,255,255,.1));
+  --y:#f2c418;--vi:#7f72b0;--dark:#1d1c22;
+  --shadow:0 1px 2px rgba(30,20,50,.05),0 10px 30px rgba(30,20,50,.07);
+  --il:356px;--ir:364px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--outer);color:var(--ink);font:14px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+b{font-weight:700}
+
+/* ---------- frame: one big screen */
+.frame{position:fixed;inset:16px;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,var(--g1) 0%,var(--g2) 55%,var(--g3) 100%);
+  display:grid;grid-template-columns:44px 12px 280px minmax(0,1fr) 340px;grid-template-rows:64px minmax(0,1fr) auto;padding:0 20px 18px;column-gap:0}
+.stage{grid-area:1/1/-1/-1;margin:0 -20px -18px;position:relative;z-index:0}
+.stage canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
+.stage canvas.drag{cursor:grabbing}
+.top,.tools,.left,.right,.bottom{position:relative;z-index:1;pointer-events:none}
+.top>*,.tools>*,.left>*,.right>*,.bottom>*{pointer-events:auto}
+
+/* ---------- top bar */
+.top{grid-area:1/1/2/-1;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em;font-size:14px}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--dark);display:grid;place-items:center}
+.brand i::after{content:"";width:9px;height:9px;border-radius:3px;background:var(--y)}
+.tabs{display:flex;gap:6px;align-items:center;padding:4px;border-radius:14px;background:var(--soft)}
+.tab{border:0;background:transparent;border-radius:11px;min-height:36px;padding:0 14px;font-size:13.5px;font-weight:500;color:var(--mute);cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
+.tab[aria-pressed=true]{background:var(--solid);color:var(--ink);box-shadow:var(--shadow)}
+.tab .k{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:400}
+.sw{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.sw.a{background:var(--cA)}.sw.b{background:var(--cB)}
+.live{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 3px color-mix(in srgb,var(--grn) 22%,transparent)}
+.live.paused::before{background:var(--mute);box-shadow:none}
+.tr{display:flex;gap:8px;align-items:center}
+.chip{font-size:12.5px;color:var(--mute);padding:0 4px;white-space:nowrap}.chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ---------- icon buttons */
+.ic{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid var(--glassB);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;cursor:pointer;color:var(--ink);box-shadow:var(--shadow);transition:background .2s,color .2s,transform .15s}
+.ic:hover{transform:translateY(-1px)}
+.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ic[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.ic[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);background:var(--dark);color:#fff;font-size:12px;padding:4px 9px;border-radius:7px;white-space:nowrap;pointer-events:none;z-index:9}
+.top .ic[data-tip]:hover::after{left:auto;right:0;top:calc(100% + 6px);transform:none}
+
+/* ---------- left */
+.tools{grid-area:2/1/3/2;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.tools hr{border:0;height:1px;background:var(--line);margin:4px 6px}
+.left{grid-area:2/3/4/4;display:flex;flex-direction:column;gap:12px;padding-top:24px;overflow:auto;scrollbar-width:none}
+.left::-webkit-scrollbar,.right::-webkit-scrollbar{display:none}
+h1{margin:0;font-size:32px;line-height:1.12;letter-spacing:-.02em;font-weight:700}
+.lede{margin:10px 0 6px;color:var(--mute);font-size:13.5px;max-width:34ch}
+.right{grid-area:2/5/4/6;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:6px 0 0;scrollbar-width:none}
+.bottom{grid-area:3/3/4/5;display:flex;gap:8px;align-items:center;padding-top:10px}
+
+/* ---------- cards */
+.card{background:var(--glass);border:1px solid var(--glassB);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ch h2{margin:0;font-size:15px;font-weight:700;line-height:1.3}
+.ch .go{border:0;background:transparent;width:26px;height:26px;border-radius:8px;cursor:pointer;display:grid;place-items:center;color:var(--ink);margin:-3px -6px 0 0}
+.ch .go:hover{background:var(--soft)}
+.ch .go svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sm{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+.lg{display:flex;gap:10px;font-size:12px;color:var(--mute);white-space:nowrap}.lg span{display:flex;align-items:center;gap:5px}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+
+/* hero */
+.hero .big{display:flex;align-items:baseline;gap:10px;margin:10px 0 2px}
+.hero .big b{font-size:44px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hero .big span{font-size:13px;color:var(--mute)}
+.hero .say{margin:2px 0 10px;font-size:13.5px}
+.good{color:var(--grn);font-weight:700}.bad{color:var(--red);font-weight:700}
+
+/* paired bars A vs B */
+.pr{margin-top:10px}
+.prh{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:3px}
+.prh em{font-style:normal;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.br{display:grid;grid-template-columns:14px minmax(0,1fr) 58px;gap:8px;align-items:center;font-size:12px;height:18px}
+.br>span{color:var(--mute);font-weight:700}
+.br .t{height:8px;background:var(--track);border-radius:4px;position:relative}
+.br .t i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;transition:width .5s}
+.br.a i{background:var(--cA)}.br.b i{background:var(--cB)}
+.br b{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+
+/* dots: 실제 기록 */
+.drow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+.drow>span{color:var(--mute);font-weight:700;font-size:12px}
+.dots{display:flex;flex-wrap:wrap;gap:3px;min-height:12px;align-items:center}
+.dots i{width:10px;height:10px;border-radius:50%;display:block}
+.dots i.n{border:2px solid currentColor}.dots i.f{background:currentColor}
+.dots.a{color:var(--cA)}.dots.b{color:var(--cB)}
+.dots small{font-size:11.5px;color:var(--mute);margin-left:2px}
+.drow b{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dkey{display:flex;gap:12px;font-size:12px;color:var(--mute);margin-top:8px}.dkey span{display:flex;gap:5px;align-items:center}
+.dkey i{width:9px;height:9px;border-radius:50%;display:block;border:2px solid var(--mute)}.dkey i.f{background:var(--mute)}
+
+/* chart */
+.chartbox{position:relative;margin-top:8px}
+.chartbox svg{width:100%;height:120px;display:block;overflow:visible}
+.ctip{position:absolute;pointer-events:none;background:var(--dark);color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;transform:translate(-50%,calc(-100% - 8px));white-space:nowrap;opacity:0;transition:opacity .12s;z-index:3}
+.ctip.on{opacity:1}
+
+/* left live card */
+.livecard .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.livecard .row3 div{background:var(--soft);border-radius:10px;padding:6px 8px;font-size:11.5px;color:var(--mute);line-height:1.3}
+.livecard .row3 b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.livecard .bignum{display:flex;align-items:baseline;justify-content:space-between;margin-top:8px}
+.livecard .bignum b{font-size:30px;line-height:1;font-variant-numeric:tabular-nums}.livecard .bignum b em{font-style:normal;font-size:13px;color:var(--mute);font-weight:500;margin-left:3px}
+.insight{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--mute)}.insight b{color:var(--ink)}
+
+/* buttons */
+.btn{min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:13.5px;font-weight:500;cursor:pointer;padding:6px 12px;transition:background .2s,border-color .2s,color .2s,transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.pri{background:var(--y);border-color:var(--y);color:#1d1c22;font-weight:700}
+.btn[aria-pressed=true]{background:var(--dark);border-color:var(--dark);color:#fff}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.w{width:100%}
+.seg{display:inline-flex;gap:4px}
+.pg{min-width:38px;height:38px;border-radius:11px;border:1px solid var(--glassB);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:13px;font-weight:500;cursor:pointer;padding:0 10px;box-shadow:var(--shadow);transition:background .2s,color .2s}
+.pg[aria-pressed=true]{background:var(--solid);color:var(--ink);font-weight:700;outline:1.5px solid var(--ink);outline-offset:-1.5px}
+.bottom .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+
+/* ---------- overlays inside the stage (centred in the open middle area) */
+.mid{position:absolute;left:calc(var(--il) + (100% - var(--il) - var(--ir)) / 2);transform:translateX(-50%)}
+.legend{top:70px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--glassB);border-radius:12px;padding:6px 12px;font-size:12px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - var(--il) - var(--ir) - 24px)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.ldots{display:inline-flex;gap:2px;margin-right:6px;vertical-align:-1px}.ldots u{width:7px;height:7px;border-radius:50%;background:var(--grn)}.ldots u:last-child{background:#fff;border:1.5px solid #9a92ab;width:4px;height:4px}
+#lgFlow{display:none}.flow #lgFlow{display:flex}.flow #lgSafe{display:none}
+.banner{top:112px;opacity:0;pointer-events:none;transition:opacity .35s;background:var(--dark);color:#fff;border-radius:14px;padding:10px 16px;min-width:260px;font-size:13.5px;z-index:2}
+.banner.on{opacity:1}
+.banner b{color:var(--y)}
+.banner .bar{height:4px;background:rgba(255,255,255,.18);border-radius:2px;margin-top:8px;overflow:hidden}
+.banner .bar i{display:block;height:100%;background:var(--y);width:0;transition:width .4s}
+.tip{position:absolute;pointer-events:none;background:var(--dark);color:#fff;font-size:12.5px;padding:5px 10px;border-radius:8px;transform:translate(-50%,calc(-100% - 6px));white-space:nowrap;opacity:0;transition:opacity .15s;z-index:3}
+.tip.on{opacity:1}
+.toast{bottom:62px;opacity:0;pointer-events:none;transition:opacity .3s;background:var(--dark);color:#fff;border-radius:14px;padding:12px 14px;width:min(440px,calc(100% - var(--il) - var(--ir) - 24px));font-size:13.5px;z-index:4;display:grid;gap:8px}
+.toast.on{opacity:1;pointer-events:auto}
+.toast b{color:var(--y)}.toast .bad{color:#ff8a7a}.toast .good{color:#7fe0b0}
+.tbtns{display:flex;gap:6px;justify-content:flex-end}.tbtns .btn,.tbtns .btn:not(.pri){min-height:34px;background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
+.guide{bottom:62px;width:min(500px,calc(100% - var(--il) - var(--ir) - 24px));background:var(--solid);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(30,20,50,.22);z-index:5}
+.guide[hidden]{display:none}
+.guide h3{margin:8px 0 4px;font-size:17px}.guide p{margin:0 0 12px;font-size:13.5px;color:var(--mute)}.guide p b{color:var(--ink)}
+.gsteps{display:flex;gap:6px}.gsteps span{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}.gsteps span.on{background:var(--dark);color:#fff}
+.gbtns{display:flex;gap:8px;justify-content:flex-end}
+.who{top:112px;width:min(400px,calc(100% - var(--il) - var(--ir) - 24px));z-index:2;max-height:calc(100% - 160px);overflow:auto}
+.who[hidden]{display:none}
+.wh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.wh .av{width:36px;height:36px;border-radius:50%;background:var(--y);display:grid;place-items:center;font-weight:700;color:#1d1c22}
+.wh p{margin:0;font-size:12.5px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.facts div{background:var(--soft);border-radius:10px;padding:5px 9px;font-size:12px;color:var(--mute)}
+.facts b{display:block;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.sect{margin-top:10px;background:var(--soft);border-radius:12px;padding:8px}.sect svg{width:100%;height:auto;display:block}.sect p{margin:4px 2px 0;font-size:12px;color:var(--mute)}
+.jr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:10px;font-size:12px}
+.jr span{background:var(--soft);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.jr span.up{background:#fbefb8;color:#1d1c22}.jr span.down{background:#e6e1f3;color:#1d1c22}.jr span.sl{background:#fde2c8;color:#1d1c22}.jr span.ev{background:var(--dark);color:#fff}
+.jr em{font-style:normal;color:var(--mute)}
+
+/* ---------- drawer (설정) and sheet (리포트) */
+.drawer{position:absolute;right:20px;top:72px;bottom:18px;width:360px;z-index:6;overflow:auto;background:var(--solid);border-radius:20px;box-shadow:0 18px 50px rgba(30,20,50,.2);padding:16px 18px;transform:translateX(calc(100% + 40px));transition:transform .3s;visibility:hidden}
+.drawer.on{transform:none;visibility:visible}
+.drawer h3{font-size:13px;margin:16px 0 8px;color:var(--mute);font-weight:500;letter-spacing:.02em}
+.drawer h3:first-of-type{margin-top:8px}
+.row{display:grid;gap:0;margin-bottom:6px}
+.row label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.row output{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0;cursor:pointer;--p:50%;--c:var(--y)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--track) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--c) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid #1d1c22;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #1d1c22}
+.chips2{display:flex;gap:4px;padding:3px;background:var(--soft);border-radius:11px}
+.chips2 button{flex:1;border:0;background:transparent;border-radius:8px;min-height:32px;font-size:13px;cursor:pointer}
+.chips2 button[aria-pressed=true]{background:var(--dark);color:#fff}
+select{width:100%;min-height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--solid)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.evs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.evs .btn{display:grid;gap:0;text-align:left;padding:7px 9px;min-height:0}
+.evs .btn small{font-size:11.5px;opacity:.7;font-weight:400}
+.info{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--mute);margin-top:4px}.info b{color:var(--ink)}
+.tg{display:flex;gap:8px;align-items:center;min-height:34px;font-size:13px;cursor:pointer}
+.tg input{width:17px;height:17px;accent-color:#1d1c22;margin:0}
+.prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--dark);transition:width .2s}
+.sheet{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:rgba(20,18,30,.28);padding:24px}
+.sheet[hidden]{display:none}
+.sheet>div{background:var(--solid);border-radius:22px;box-shadow:0 18px 60px rgba(20,10,40,.3);width:min(980px,100%);max-height:100%;overflow:auto;padding:20px 22px}
+.sheet .cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:12px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:12px;color:var(--mute);font-weight:500}
+td.d{color:var(--mute)}
+tr.grp td{font-weight:700;color:var(--ink);padding-top:10px;text-align:left}
+.swv{position:relative;margin-top:10px}.swv svg{width:100%;height:auto;display:block;overflow:visible}
+.swv .swtip{position:absolute;pointer-events:none;background:var(--dark);color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;transform:translate(-50%,calc(-100% - 10px));white-space:nowrap;opacity:0;transition:opacity .12s}
+.swv .swtip.on{opacity:1}
+.swlg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:6px}.swlg span{white-space:nowrap}.swlg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+details.tbl summary{cursor:pointer;font-size:12.5px;color:var(--mute);margin-top:8px}
+
+/* ---------- narrower screens: map on top, cards flow below */
+@media(max-width:1179px){
+  :root{--il:0px;--ir:0px}
+  .frame{position:static;margin:12px;border-radius:22px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto;padding:0 14px 16px;gap:12px}
+  .top{grid-area:auto;flex-wrap:wrap;padding-top:12px;order:-1}
+  .stage{grid-area:auto;margin:0 -14px;height:min(68vh,620px)}
+  .tools{grid-area:auto;flex-direction:row;flex-wrap:wrap;justify-content:flex-start}.tools hr{width:1px;height:auto;margin:6px 2px}
+  .left,.right,.bottom{grid-area:auto;overflow:visible;padding:0}
+  .right{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
+  .ic[data-tip]:hover::after{display:none}
+  .drawer{position:fixed;top:12px;bottom:12px;right:12px;width:min(360px,calc(100% - 24px))}
+  .sheet{position:fixed}.sheet .cols{grid-template-columns:minmax(0,1fr)}
+  .chipsTop{display:none}
+}
+@media(max-width:1179px){.legend{top:12px}.banner,.who{top:52px}}
+@media(max-width:600px){.tabs{width:100%}.tab{flex:1;justify-content:center;padding:0 8px}.live{display:none}.stage{height:440px}h1{font-size:26px}.legend{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 홈 ↔ 디자인 원리 페이지 전환
+   - 문서 간 전환은 '도착하는' 페이지의 CSS가 정함. 여기 규칙은 디자인 원리 → 홈으로 돌아올 때 쓰임 (살짝 물러나며 겹침)
+   - 홈 → 디자인 원리 전환은 design.html에 있음 (누른 계단 쪽으로 확대) */
+@view-transition{navigation:auto}
+@keyframes kf-back-out{to{opacity:0;transform:scale(.97)}}
+@keyframes kf-back-in{from{opacity:0;transform:scale(1.03)}}
+::view-transition-group(root){animation-duration:.5s}
+::view-transition-old(root){animation:kf-back-out .38s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:kf-back-in .5s cubic-bezier(.2,.8,.2,1) .06s both}
+/* View Transition을 지원하지 않는 브라우저: 누른 자리 쪽으로 확대·흐리게 한 뒤 넘어감 */
+@keyframes kf-leave{to{opacity:0;transform:scale(1.12)}}
+.kf-leave body{transform-origin:var(--kf-ox,50%) var(--kf-oy,50%);animation:kf-leave .32s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.kf-leave body{animation:none}}
+
+/* ---------- minimal pass: soft glass on floating controls, plain soft cards for data (like the reference) */
+:root{--glass:light-dark(rgba(255,255,255,.44),rgba(44,42,52,.5));--glassB:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.08));
+  --paper:light-dark(rgba(250,250,252,.86),rgba(31,30,37,.88));--shadow:0 10px 30px rgba(40,30,70,.05);--track:light-dark(rgba(30,20,50,.07),rgba(255,255,255,.09));
+  --hi:inset 0 1px 0 light-dark(rgba(255,255,255,.85),rgba(255,255,255,.06))}
+.card{background:var(--paper);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:20px;padding:18px 20px}
+.glass,.card.glass,.ic,.pg,.legend,.tabs{background:var(--glass);border:1px solid var(--glassB);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:var(--shadow),var(--hi)}
+.tabs{padding:4px}
+.tab[aria-pressed=true]{background:var(--solid);box-shadow:0 1px 2px rgba(30,20,50,.06)}
+.ic[aria-pressed=true]{background:var(--dark);border-color:var(--dark);box-shadow:none}
+.pg[aria-pressed=true]{background:var(--solid);font-weight:500}
+h1{font-weight:500;font-size:34px;letter-spacing:-.025em}
+.lede{font-size:13px}
+.ch h2{font-weight:500;font-size:15px}
+.sm{font-size:12px}
+.hero .big b{font-weight:500;font-size:46px;letter-spacing:-.035em}
+.hero .say{font-size:13px;color:var(--mute)}.hero .say b{color:var(--ink);font-weight:500}
+.prh{font-size:12.5px}.prh em{font-weight:500}
+.br{height:20px}.br>span{font-weight:500}.br b{font-weight:500}
+.br .t{height:6px;border-radius:3px}.br .t i{border-radius:3px}
+.good,.bad{font-weight:500}
+.drow b,.livecard .row3 b,.livecard .bignum b{font-weight:500}
+.livecard .row3 div{background:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.05))}
+.btn{font-weight:500}.btn.pri{font-weight:500}
+.btn:not(.pri){background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.06));border-color:var(--glassB)}
+.right{gap:12px}.left{gap:14px}
+.chartbox svg text{font-weight:400}
+/* 알림: 지도 위 가운데 위쪽에 쌓임 */
+.alerts{top:112px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;width:min(460px,calc(100% - var(--il) - var(--ir) - 24px));pointer-events:none}
+.alerts>*{position:static;transform:none;width:100%;background:rgba(29,28,34,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.alerts .banner:not(.on),.alerts .toast:not(.on){display:none}
+.inc{color:#fff;border-radius:14px;padding:10px 16px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+.inc[hidden]{display:none}
+.inc i{width:8px;height:8px;border-radius:50%;background:#ff7b6b;flex:none;box-shadow:0 0 0 4px rgba(255,123,107,.22);animation:pulse 1.2s ease-in-out infinite}
+.inc b{color:#ffd9d3;font-weight:500}.inc span{color:#c9c4d3}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,123,107,.08)}}
+.who{top:auto;bottom:18px;max-height:calc(100% - 210px)}
+@media(max-width:1179px){.alerts{top:52px}.who{bottom:12px}}
+
+/* ---------- 모든 패널에 옅은 글래스 */
+.card,.drawer,.sheet>div,.guide{background:light-dark(rgba(255,255,255,.5),rgba(40,38,48,.55));border:1px solid var(--glassB);backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);box-shadow:var(--shadow),var(--hi)}
+.drawer,.sheet>div,.guide{background:light-dark(rgba(255,255,255,.78),rgba(36,34,43,.82))}
+.sheet{background:rgba(20,18,30,.18);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ch{align-items:center}
+.ch .sm{margin:0;white-space:nowrap}
+.hero .big{margin:14px 0 4px}
+.scn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:500;margin-left:4px;color:#1d1c22;background:var(--cA);color:#fff;vertical-align:1px}
+.scn.b{background:var(--cB);color:#1d1c22}
+/* 휘청일 확률 링 */
+.ring{position:relative;width:min(176px,100%);aspect-ratio:1;margin:8px auto 2px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .trk{stroke:var(--track)}
+.ring .val{stroke:var(--grn);stroke-dasharray:0 400;transition:stroke-dasharray .6s,stroke .3s}
+.ring.up .val{stroke:var(--red)}
+.pnum{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.pnum b{font-size:46px;line-height:1;font-weight:500;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.pnum div{display:grid;justify-items:end;gap:4px;padding-bottom:4px}.pnum small{font-size:11.5px;color:var(--mute)}
+.pnum span{font-size:12.5px;color:var(--mute);display:flex;gap:5px;align-items:center;font-variant-numeric:tabular-nums}
+.rin{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
+.rin b{font-size:38px;line-height:1;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rin small{font-size:11.5px;color:var(--mute)}
+.rin span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;display:flex;gap:5px;align-items:center;justify-content:center;margin-top:4px}
+.livecard .row3{margin-top:8px}
+
+/* ---------- 오른쪽 비교 패널: 접어 두었다가 누르면 펼침 */
+.right{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.frame.rclosed{--ir:20px}
+.frame.rclosed .right{transform:translateX(calc(100% + 48px));opacity:0;pointer-events:none}
+.frame.rclosed .right>*{pointer-events:none}
+.ptab{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:3;display:none;flex-direction:column;align-items:center;gap:2px;padding:10px 8px;border-radius:14px;font-size:12.5px;font-weight:500;cursor:pointer;color:var(--ink);
+  background:var(--glass);border:1px solid var(--glassB);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:var(--shadow),var(--hi)}
+.ptab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.frame.rclosed .ptab{display:flex}
+.ptab:hover{transform:translateY(-50%) translateX(-2px)}
+@media(max-width:1179px){.frame.rclosed .right{display:none}.ptab{display:none!important}}
+/* ---------- 설정 서랍과 안의 토글에 옅은 글래스 */
+.drawer{background:light-dark(rgba(255,255,255,.6),rgba(36,34,43,.68));backdrop-filter:blur(28px) saturate(1.35);-webkit-backdrop-filter:blur(28px) saturate(1.35)}
+.drawer .chips2,.drawer select,.drawer .info,.drawer .evs .btn{background:light-dark(rgba(255,255,255,.42),rgba(255,255,255,.06));border:1px solid var(--glassB);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--hi)}
+.drawer .chips2 button[aria-pressed=true],.drawer .evs .btn[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.drawer input[type=range]::-webkit-slider-runnable-track{box-shadow:inset 0 1px 1px rgba(30,20,50,.06)}
+.drawer input[type=range]::-webkit-slider-thumb{background:light-dark(rgba(255,255,255,.9),#2a2830);box-shadow:0 2px 6px rgba(30,20,50,.18)}
+
+/* ---------- 왼쪽: B가 A보다 얼마나 안전한지 — 얇은 세로 막대 두 묶음 (각자 눈금) */
+.vb2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vg{background:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.04));border-radius:12px;padding:10px 10px 8px}
+.vg h4{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--mute)}
+.vplot{display:flex;justify-content:center;align-items:flex-end;gap:22px;height:86px;border-bottom:1px solid var(--line)}
+.vcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.vcol b{font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.vcol i{display:block;width:10px;border-radius:4px 4px 0 0;min-height:2px;transition:height .6s}
+.vcol.a i{background:var(--cA)}.vcol.b i{background:var(--cB)}
+.vlab{display:flex;justify-content:center;gap:22px;font-size:11.5px;color:var(--mute);font-weight:500;margin-top:4px}.vlab span{width:30px;text-align:center}
+.sbig{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}
+.sbig b{font-size:52px;line-height:1;font-weight:500;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.sbig span{font-size:15px;color:var(--grn);font-weight:500}
+.sred{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;min-height:20px}.sred b{color:var(--ink);font-weight:500}
+.stk{display:grid;gap:10px;margin-top:14px}
+.sr{display:grid;grid-template-columns:14px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:12px}
+.sr>span{color:var(--mute);font-weight:500}.sr>b{text-align:right;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+.sbar{display:flex;gap:2px;height:14px;background:var(--track);border-radius:5px;overflow:hidden}
+.sbar i{display:block;height:100%;transition:width .6s}
+.sr.a .f{background:var(--cA)}.sr.a .n{background:color-mix(in srgb,var(--cA) 38%,transparent)}
+.sr.b .f{background:var(--cB)}.sr.b .n{background:color-mix(in srgb,var(--cB) 42%,transparent)}
+.skey{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:11.5px;color:var(--mute)}.skey span{display:flex;align-items:center;gap:5px}
+.skey i{width:10px;height:10px;border-radius:3px;background:color-mix(in srgb,var(--mute) 40%,transparent)}.skey i.f{background:var(--mute)}
+.skey .sm{margin-left:auto}
+</style>
+</head>
+<body>
+<main class="frame rclosed" id="frame">
+  <!-- 지도: 화면 전체를 채우고, 카드가 그 위에 떠 있어요 -->
+  <section class="stage" id="stage">
+    <div class="mid legend" id="legend"><div id="lgSafe" style="display:contents"><span><i style="background:#1d1c22;opacity:.55"></i>이동 방향</span><span><i style="background:#f2c418"></i>몸 방향 (일치)</span><span><i style="background:#e24a3a"></i>몸 방향 (틀어짐)</span><span><i style="background:rgba(226,74,58,.45);height:8px;width:12px;border-radius:2px"></i>위험한 단</span></div><div id="lgFlow" style="gap:12px;flex-wrap:wrap"><span><i style="background:#e2a400"></i>계단 상행</span><span><i style="background:#7f72b0"></i>계단 하행</span><span><i style="background:#f08a24"></i>미끄럼틀</span><span><i style="background:#f2c418;height:6px;width:10px;border-radius:3px"></i>손잡이</span></div></div>
+    <div class="mid alerts">
+      <div class="inc" id="inc" role="status" hidden><i></i><div id="incText"></div></div>
+      <div class="banner" id="banner"><div id="bText"></div><div class="bar"><i id="bBar"></i></div></div>
+      <div class="toast" id="sToast" role="status"><div id="sText"></div><div class="tbtns"><button class="btn" id="sOther"></button><button class="btn" id="sClose">닫기</button></div></div>
+    </div>
+    <div class="tip" id="tip"></div>
+    <div class="mid card glass who" id="who" hidden></div>
+    <div class="mid guide" id="guide" hidden>
+      <div class="gsteps"><span data-g="0">1 문제</span><span data-g="1">2 디자인</span><span data-g="2">3 비교</span></div>
+      <h3 id="gTitle"></h3><p id="gText"></p>
+      <div class="gbtns"><button class="btn" id="gSkip">건너뛰기</button><button class="btn pri" id="gNext"></button></div>
+    </div>
+  </section>
+
+  <header class="top">
+    <div class="brand"><i></i>KINDERAIL</div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center">
+      <div class="tabs" id="scenSeg" role="group" aria-label="지도에 보일 계단">
+        <button class="tab" data-sc="A" aria-pressed="true"><span class="sw a"></span>A — 일반 계단</button>
+        <button class="tab" data-sc="B" aria-pressed="false"><span class="sw b"></span>B — 손잡이 레일</button>
+      </div>
+      <span class="live" id="liveTag">A·B 동시 실행 중 · <b id="cClock">0:00</b></span>
+    </div>
+    <div class="tr">
+      <span class="chip chipsTop">어린이 <b id="cKids">0명</b> · 선생님 <b id="cTeach">0명</b></span>
+      <button class="ic" id="gOpen" data-tip="처음 안내" aria-label="처음 안내 다시 보기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/></svg></button>
+      <button class="ic" id="panelBtn" data-tip="A·B 비교 패널" aria-label="A·B 비교 패널 열기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/></svg></button>
+      <button class="ic" id="setBtn" data-tip="시뮬레이션 설정" aria-label="시뮬레이션 설정" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="ic" id="reset" data-tip="처음부터" aria-label="처음부터 다시"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
+    </div>
+  </header>
+
+  <!-- 왼쪽: 지도 도구 -->
+  <nav class="tools" aria-label="지도 보기">
+    <button class="ic" id="tSafe" data-tip="안전 보기" aria-label="안전 보기" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></button>
+    <button class="ic" id="tJourney" data-tip="이동 경로" aria-label="이동 경로" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg></button>
+    <button class="ic" id="tHeat" data-tip="혼잡 히트맵" aria-label="혼잡 히트맵" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+    <hr>
+    <button class="ic" id="tStair" data-tip="계단 확대" aria-label="계단 확대"><svg viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg></button>
+    <button class="ic" id="zin" data-tip="확대" aria-label="확대"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ic" id="zout" data-tip="축소" aria-label="축소"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="ic" id="zfit" data-tip="전체 맞춤" aria-label="전체 맞춤"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </nav>
+
+  <!-- 왼쪽: 제목, 정밀 비교, 지금 보고 있는 계단 -->
+  <section class="left">
+    <div>
+      <h1>계단 안전성<br>비교</h1>
+    </div>
+    <div class="card glass">
+      <div class="ch"><h2>정밀 A/B 비교</h2><span class="sm" id="repSub"></span></div>
+      <button class="btn pri w" id="cmpOpen" style="margin-top:12px">리포트 만들기 ▾</button>
+    </div>
+    <div class="card glass safecard">
+      <div class="ch"><h2>B는 A보다</h2><span class="sm">휘청임 + 넘어짐</span></div>
+      <div class="sbig"><b id="sX">—</b><span id="sXu">더 안전</span></div>
+      <div class="sred" id="sRed"></div>
+      <div class="stk" id="sStk"></div>
+      <p class="sm" style="margin:6px 0 0;text-align:right">100회 이동당</p>
+    </div>
+  </section>
+
+  <!-- 아래: 배속, 층 -->
+  <div class="bottom">
+    <div class="seg" id="speedSeg" role="group" aria-label="시뮬레이션 배속"><button class="pg" data-s="0" aria-pressed="false" aria-label="정지">Ⅱ</button><button class="pg" data-s="0.5" aria-pressed="false">0.5×</button><button class="pg" data-s="1" aria-pressed="true">1×</button><button class="pg" data-s="2" aria-pressed="false">2×</button><button class="pg" data-s="4" aria-pressed="false">4×</button></div>
+    <span class="sep"></span>
+    <div class="seg" id="floorSeg" role="group" aria-label="층"><button class="pg" data-f="1F" aria-pressed="false">1층</button><button class="pg" data-f="2F" aria-pressed="false">2층</button><button class="pg" data-f="both" aria-pressed="true">전체</button></div>
+  </div>
+
+  <!-- 오른쪽: A vs B 안전성 비교 -->
+  <button class="ptab" id="panelTab" aria-label="A·B 비교 패널 열기"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>비교</button>
+  <aside class="right" aria-label="A와 B 안전성 비교">
+    <div class="card livecard">
+      <div class="ch"><h2>휘청일 확률 <span id="sScen" class="scn">A</span></h2><button class="go" id="focusBtn" aria-label="계단 확대"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      <div class="pnum"><b id="rPct">—</b><div><small>계단 1회 이동당</small><span id="rOther"></span></div></div>
+      <div class="row3"><div>계단 위<b id="lOn">0</b></div><div>몸 틀어짐<b id="lTw">0</b></div><div>보건실<b id="lNurse">0/4</b></div></div>
+      <button class="btn w" id="replay" style="margin-top:10px">넘어짐 재현</button>
+    </div>
+    <div class="card hero">
+      <div class="ch"><h2>A 대비 낙상 위험 감소</h2><button class="go" data-report aria-label="비교 리포트 열기"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
+      <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="trk"/><circle cx="60" cy="60" r="50" class="val" id="hVal"/></svg>
+        <div class="rin"><b id="hBig">—</b><small id="hBigSub"></small></div></div>
+      <div id="hBars"></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>실제로 일어난 일</h2><span class="sm" id="dSub"></span></div>
+      <div class="drow"><span>A</span><div class="dots a" id="dA"></div><b id="dAn">0회</b></div>
+      <div class="drow"><span>B</span><div class="dots b" id="dB"></div><b id="dBn">0회</b></div>
+      <div class="dkey"><span><i class="f"></i>넘어짐</span><span><i></i>휘청였지만 버팀</span></div>
+      <div id="dBlock"></div>
+      <div id="dNurse"></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>누적 예상 휘청임</h2><div class="lg"><span><i class="sw a"></i>A</span><span><i class="sw b"></i>B</span></div></div>
+      <div class="chartbox"><svg id="cum" role="img" aria-label="A와 B의 누적 예상 휘청임 추이"></svg><div class="ctip" id="cumTip"></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>가장 위험한 단 <span class="sm">100회당</span></h2></div>
+      <div id="stepBars"><p class="note">데이터 모으는 중…</p></div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>안전의 대가: 시간</h2></div>
+      <div id="tBars"></div>
+    </div>
+  </aside>
+
+  <!-- 설정 서랍 -->
+  <div class="drawer" id="drawer" role="dialog" aria-label="시뮬레이션 설정">
+    <div class="ch"><h2 style="font-size:17px">시뮬레이션 설정</h2><button class="go" id="setClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="sm">A와 B에 똑같이 적용돼요. 스페이스: 일시정지</p>
+    <h3>아이들</h3>
+    <div class="row"><label for="childCount">어린이 수 <output id="o_childCount"></output></label><input type="range" id="childCount" min="1" max="50" step="1"></div>
+    <div class="row"><label for="teachers">선생님 수 <output id="o_teachers"></output></label><input type="range" id="teachers" min="0" max="5" step="1"></div>
+    <div class="row"><label for="walkSpeed">이동 속도 <output id="o_walkSpeed"></output></label><input type="range" id="walkSpeed" min="0.5" max="1.5" step="0.05"></div>
+    <div class="row"><label for="spawnRate">등장 빈도 <output id="o_spawnRate"></output></label><input type="range" id="spawnRate" min="4" max="60" step="1"></div>
+    <div class="row"><label>아이 나이 (만)</label>
+      <div class="chips2" id="ageSeg"><button data-a="mix" aria-pressed="true">섞임</button><button data-a="3" aria-pressed="false">3세</button><button data-a="4" aria-pressed="false">4세</button><button data-a="5" aria-pressed="false">5세</button><button data-a="6" aria-pressed="false">6세</button></div>
+    </div>
+    <h3>이벤트 <span style="font-weight:400">· 모두 한곳으로 모여 계단이 붐벼요</span></h3>
+    <div class="evs">
+      <button class="btn" id="ev_lunch" aria-pressed="false">점심시간<small>1층 식사 공간</small></button>
+      <button class="btn" id="ev_story" aria-pressed="false">이야기 시간<small>2층 독서 공간</small></button>
+      <button class="btn" id="ev_home" aria-pressed="false">하원 준비<small>1층 출입구 앞</small></button>
+    </div>
+    <div id="evLog"></div>
+    <h3>B · 손잡이 레일</h3>
+    <div class="grid2">
+      <div class="row"><label for="pSide">레일 위치</label><select id="pSide"></select></div>
+      <div class="row"><label for="pHandles">레일당 손잡이 <output id="o_pHandles"></output></label><input type="range" id="pHandles" min="1" max="8" step="1"></div>
+    </div>
+    <div class="row"><label for="pCall">접힌 손잡이 이동 속도 <output id="o_pCall"></output></label><input type="range" id="pCall" min="0.2" max="2" step="0.1"></div>
+    <div class="row"><label for="pUp">손잡이로 오를 때 속도 <output id="o_pUp"></output></label><input type="range" id="pUp" min="0.8" max="1.5" step="0.05"></div>
+    <div class="row"><label for="pDown">손잡이로 내려갈 때 속도 <output id="o_pDown"></output></label><input type="range" id="pDown" min="0.8" max="1.5" step="0.05"></div>
+    <p class="note">레일 쪽 레인의 아이는 손잡이를 밀며 이동해요. 다 쓴 손잡이는 접혀서 귀환 트랙으로 돌아가고, 내 쪽에 손잡이가 없으면 줄 맨 앞 아이가 호출 버튼을 눌러요.</p>
+    <h3>계단</h3>
+    <div class="row"><label for="stairWidth">계단 폭 <output id="o_stairWidth"></output></label><input type="range" id="stairWidth" min="1" max="2.4" step="0.1"></div>
+    <div class="row"><label for="riser">단 높이 <output id="o_riser"></output></label><input type="range" id="riser" min="0.13" max="0.18" step="0.005"></div>
+    <div class="row"><label for="stairCap">계단 동시 이용 제한 <output id="o_stairCap"></output></label><input type="range" id="stairCap" min="2" max="24" step="1"></div>
+    <div class="info" id="stairInfo"></div>
+    <p class="note">폭·단 높이·손잡이 개수·레일 위치를 바꾸면 A와 B를 함께 처음부터 다시 시작해요. 공간 배치와 행동 규칙은 예시 값입니다.</p>
+  </div>
+
+  <!-- 정밀 비교 리포트 -->
+  <div class="sheet" id="sheet" hidden>
+    <div role="dialog" aria-label="정밀 A/B 비교 리포트">
+      <div class="ch"><div><h2 style="font-size:19px">정밀 A/B 비교 리포트</h2><p class="sm">지금 설정 그대로, 같은 랜덤 시드로 A와 B를 처음부터 따로 돌려요.</p></div><button class="go" id="sheetClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="cols">
+        <div>
+          <div class="ctl">
+            <select id="cmpDur" style="width:auto"><option value="300">5분</option><option value="600" selected>10분</option><option value="1200">20분</option></select>
+            <button class="btn pri" id="cmpRun">A/B 비교 실행</button>
+          </div>
+          <label class="tg"><input type="checkbox" id="cmpEv" checked>비교 중에 이야기 시간·점심시간 포함</label>
+          <div class="prog" id="cmpProg"><i></i></div>
+          <div id="cmpOut"></div>
+        </div>
+        <div>
+          <button class="btn w" id="swRun">손잡이 개수별 안전·효율 그래프</button>
+          <div class="prog" id="swProg"><i></i></div>
+          <div id="swOut"><p class="note">A와 손잡이 1·2·3·4·6·8개를 같은 조건으로 돌려, 시간당 통과 인원(가로)과 예상 휘청임(세로)을 점으로 찍어요.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

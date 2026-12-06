@@ -1,0 +1,9 @@
+{
+ "engine": "Unity 6000.6.8f1 PhysX",
+ "clip": "Scene",
+ "length_s": 10.233,
+ "frames": 308,
+ "moving": 11, "static": 39,
+ "expected_contacts_found": 639,
+ "collisions": {}
+}

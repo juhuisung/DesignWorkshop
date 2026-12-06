@@ -1,0 +1,20 @@
+.DS_Store
+_to_delete/
+
+# Unity generated files
+unity/KFVerify/[Ll]ibrary/
+unity/KFVerify/[Ll]ogs/
+unity/KFVerify/[Tt]emp/
+unity/KFVerify/[Oo]bj/
+unity/KFVerify/[Bb]uild/
+unity/KFVerify/[Bb]uilds/
+unity/KFVerify/[Uu]ser[Ss]ettings/
+unity/KFVerify/MemoryCaptures/
+unity/KFVerify/Recordings/
+*.pidb
+*.booproj
+*.suo
+*.tmp
+*.user
+*.unityproj
+*.csproj

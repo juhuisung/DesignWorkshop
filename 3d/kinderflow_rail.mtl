@@ -1,0 +1,416 @@
+newmtl clay_0
+Kd 0.9373 0.9333 0.9530
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_1
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_2
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_3
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_4
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_5
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_6
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_7
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_8
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_9
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_10
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_11
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_12
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_13
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_14
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_15
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_16
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_17
+Kd 0.8863 0.8784 0.9177
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl upper_rail_18
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl lower_rail_19
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_20
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_21
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_22
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_23
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_24
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_25
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl speed_brake_26
+Kd 0.9020 0.8863 0.9412
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_27
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_28
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_29
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_30
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_31
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_32
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_33
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_34
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_35
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_36
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_37
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_38
+Kd 0.8118 0.7843 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl cam_latch_39
+Kd 0.9530 0.8902 0.6510
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl return_drive_40
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_41
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_42
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl housing_43
+Kd 0.8627 0.8392 0.9490
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 0.24
+illum 2
+
+newmtl clay_44
+Kd 0.6157 0.5922 0.6706
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_45
+Kd 0.6157 0.5922 0.6706
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl carriage_46
+Kd 0.9647 0.9608 0.9726
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_47
+Kd 0.8706 0.8588 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_48
+Kd 0.8706 0.8588 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_49
+Kd 0.8706 0.8588 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl clay_50
+Kd 0.8706 0.8588 0.9020
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
+newmtl handle_51
+Kd 0.9490 0.7686 0.0939
+Ka 0 0 0
+Ks 0.1 0.1 0.1
+Ns 30
+d 1
+illum 2
+
