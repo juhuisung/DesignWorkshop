@@ -45,6 +45,19 @@ run('B-events',{childCount:50,teachers:4,scenario:'B'},620,evHook);
 { const sim=new Sim({childCount:30}); let a=null; for(let t=0;t<200&&!a;t+=0.05){ sim.step(0.05); if(t>20) a=sim.forceStumble(); } ok(a&&a.fall>0,'forced fall in A'); for(let t=0;t<8;t+=0.05) sim.step(0.05); ok(!a.fall||a.fall<=0,'did not get up'); }
 { const sim=new Sim({childCount:30,scenario:'B'}); let a=null; for(let t=0;t<200&&!a;t+=0.05){ sim.step(0.05); if(t>20) a=sim.forceStumble(); } ok(a&&a.wob>0&&!a.fall,'B handle should recover'); }
 const cmp=await runComparison({childCount:30},300,null,[{t:60,ev:'story'},{t:180,ev:'lunch'}]); console.log('\n[compare]',JSON.stringify({A:[cmp.A.avgStairTime?.toFixed(1),cmp.A.events.map(e=>e.gatherTime?.toFixed(0))],B:[cmp.B.avgStairTime?.toFixed(1),cmp.B.handleUseRate.toFixed(2),cmp.B.events.map(e=>e.gatherTime?.toFixed(0))]}));
+{ const sim=new Sim({childCount:24,teachers:2}); for(let t=0;t<12;t+=0.05) sim.step(0.05); sim.startEvent('lunch'); for(let t=0;t<4;t+=0.05) sim.step(0.05);
+  const kid=sim.agents.find(a=>a.kind==='kid'&&!a.gone&&!a.injured); sim.startRescue(kid);
+  const time=sim.time, healthy=sim.agents.filter(a=>a.kind==='kid'&&!a.injured&&!a.leaving&&!a.gone);
+  ok(sim.skipEvent(),'skip event: no active event');
+  const ev=sim.evLog.at(-1), injured=sim.agents.find(a=>a.kind==='kid'&&a.injured);
+  ok(sim.time===time,'skip event: advanced simulation time');
+  ok(!sim.ev&&ev.skipped,'skip event: missing skipped log');
+  ok(ev.joined===healthy.length&&ev.arrived===healthy.length,'skip event: gathering counts');
+  ok(healthy.every(a=>a.mode==='floor'&&a.f===0&&a.cur?.k==='act'&&a.cur.act==='event'),'skip event: child not teleported to destination');
+  ok(injured&&injured.mode==='floor'&&injured.f===1&&injured.cur?.k==='act'&&injured.cur.act==='treat'&&sim.nurseUse.includes(injured),'skip event: injured child not moved to nurse');
+  ok(!sim.onStair.some(a=>a.kind==='kid')&&!sim.qUp.list.some(a=>a.kind==='kid')&&!sim.qDown.list.some(a=>a.kind==='kid')&&!sim.qSlide.list.some(a=>a.kind==='kid'),'skip event: child remains in stair or queue');
+  for(let t=0;t<100;t+=0.05) sim.step(0.05);
+  ok(!injured.injured&&!sim.nurseUse.includes(injured),'skip event: nurse treatment did not finish'); }
 console.log('\nFAILS:',fails.length?fails:'none');
 // 넘어짐 → 계단 정지 → 선생님 도착 → 보건실 → 계단 다시 움직임
 { const sim=new Sim({childCount:30,teachers:2}); let forced=null, froze=false, heldStill=true, maxNurse=0;

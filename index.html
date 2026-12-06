@@ -151,6 +151,10 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid 
 #lgFlow{display:none}.flow #lgFlow{display:flex}.flow #lgSafe{display:none}
 .banner{top:112px;opacity:0;pointer-events:none;transition:opacity .35s;background:var(--dark);color:#fff;border-radius:14px;padding:10px 16px;min-width:260px;font-size:13.5px;z-index:2}
 .banner.on{opacity:1}
+.banner .brow{display:flex;align-items:center;gap:12px}.banner .brow>div{flex:1}
+.bskip{pointer-events:auto;flex:none;display:flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:5px 11px;background:var(--y);color:#1d1c22;font-size:12.5px;font-weight:700;cursor:pointer;transition:transform .15s,opacity .2s}
+.bskip:hover{transform:translateY(-1px)}.bskip:disabled{opacity:.6;cursor:default;transform:none}.bskip svg{width:12px;height:12px;fill:currentColor}
+.banner:not(.on) .bskip{pointer-events:none}
 .banner b{color:var(--y)}
 .banner .bar{height:4px;background:rgba(255,255,255,.18);border-radius:2px;margin-top:8px;overflow:hidden}
 .banner .bar i{display:block;height:100%;background:var(--y);width:0;transition:width .4s}
@@ -191,6 +195,41 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid 
 @keyframes eiGrow{from{width:0}}
 .event-insight.on .eibr span{animation:eiGrow .8s cubic-bezier(.2,.8,.2,1) .35s both}
 @media(prefers-reduced-motion:reduce){.event-insight,.ei-back{transition:none}.event-insight.on .eihero>*,.event-insight.on .eibr span{animation:none}}
+/* 새로 추가한 패널들: 글라스모피즘 (반투명 + 배경 흐림 + 밝은 테두리 + 위쪽 하이라이트) */
+.event-insight{background:light-dark(rgba(255,255,255,.8),rgba(36,34,43,.84))!important;border:1px solid light-dark(rgba(255,255,255,.6),rgba(255,255,255,.07))!important;
+  backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);box-shadow:0 16px 48px rgba(20,18,30,.18),inset 0 1px 0 light-dark(rgba(255,255,255,.7),rgba(255,255,255,.05))!important}
+.ana{background:light-dark(rgba(29,28,34,.82),rgba(20,19,25,.84))!important;border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 22px rgba(20,18,30,.15)!important}
+.eis,.eimorebtn,.event-insight .eit,.eiins{background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.04));border:1px solid light-dark(rgba(40,30,60,.06),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.6),rgba(255,255,255,.03))}
+.eis.good{background:light-dark(rgba(35,132,90,.1),rgba(111,211,162,.1))}.eis.bad{background:light-dark(rgba(210,63,47,.09),rgba(255,123,107,.1))}
+.event-insight .eit{border-radius:12px;overflow:hidden;border-collapse:separate;border-spacing:0}.event-insight .eit th,.event-insight .eit td{padding:7px 10px}.event-insight .eit tr:last-child td{border-bottom:0}
+.eiins{border-radius:12px;padding:10px 12px 10px 28px!important}
+.eimorebtn:hover{background:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.08))}
+.ei-back{background:rgba(24,20,36,.12);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}
+/* 시뮬레이션 분석 중 (작은 알림) */
+.ana{top:112px;z-index:4;display:flex;align-items:center;gap:9px;background:var(--dark);color:#fff;border-radius:999px;padding:7px 14px 7px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(20,18,30,.18);opacity:0;transform:translate(-50%,-6px);transition:opacity .35s,transform .35s}
+.ana.on{opacity:1;transform:translate(-50%,0)}.banner.on~.ana{top:172px}.ana[hidden]{display:none}
+.ana .spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:var(--y);animation:anaSpin .8s linear infinite}
+.ana b{width:54px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}.ana b i{display:block;height:100%;width:0;background:var(--y);transition:width .3s}
+@keyframes anaSpin{to{transform:rotate(360deg)}}
+/* 이벤트 분석: 한눈에 보는 첫 화면 */
+.eisimple{display:grid;gap:10px;text-align:center;margin:4px 0 14px}
+.eiv{font-size:20px;font-weight:700;line-height:1.35;letter-spacing:-.01em}.eiv.good{color:var(--grn)}.eiv.bad{color:var(--red)}.eiv.same{color:var(--ink)}
+.eivs{margin:0!important;font-size:12.5px!important;color:var(--mute)}
+.eiss{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.eis{border-radius:16px;padding:14px;background:var(--soft);display:grid;gap:6px;justify-items:center}
+.eisk{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px}.eisk .sw{display:inline-block;width:9px;height:9px;border-radius:3px}
+.eisn{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.eisn small{font-size:15px;font-weight:500;margin-left:2px}
+.eis.good .eisn{color:var(--grn)}.eis.bad .eisn{color:var(--red)}.eis.same .eisn{color:var(--ink)}
+.eis.good{background:light-dark(rgba(35,132,90,.09),rgba(111,211,162,.1))}.eis.bad{background:light-dark(rgba(210,63,47,.08),rgba(255,123,107,.1))}
+.eisb{width:100%;height:8px;border-radius:4px;background:var(--track);overflow:hidden}.eisb span{display:block;height:100%;border-radius:4px;background:currentColor}
+.eis.good .eisb{color:var(--grn)}.eis.bad .eisb{color:var(--red)}.eis.same .eisb{color:var(--mute)}
+.event-insight.on .eisb span{animation:eiGrow .9s cubic-bezier(.2,.8,.2,1) .3s both}
+.eisf{font-size:12px;color:var(--mute)}
+.eimorebtn{width:100%;display:flex;justify-content:center;align-items:center;gap:6px}.eimorebtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .3s}
+.eimorebtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.eidetail{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1),opacity .4s}.eidetail>div{overflow:hidden}
+.eidetail.on{grid-template-rows:1fr;opacity:1}
+@media(prefers-reduced-motion:reduce){.eidetail,.ana{transition:none}.ana .spin{animation:none}}
 /* 첫 화면 요약 */
 .eihero{display:grid;gap:12px;margin:2px 0 14px}
 .eiverdict{display:flex;gap:12px;align-items:center;border-radius:14px;padding:12px 14px}
@@ -423,11 +462,12 @@ h1{font-weight:500;font-size:34px;letter-spacing:-.025em}
     <div class="mid legend" id="legend"><div id="lgSafe" style="display:contents"><span><i style="background:#1d1c22;opacity:.55"></i>이동 방향</span><span><i style="background:#f2c418"></i>몸 방향 (일치)</span><span><i style="background:#e24a3a"></i>몸 방향 (틀어짐)</span><span><i style="background:rgba(226,74,58,.45);height:8px;width:12px;border-radius:2px"></i>위험한 단</span></div><div id="lgFlow" style="gap:12px;flex-wrap:wrap"><span><i style="background:#e2a400"></i>계단 상행</span><span><i style="background:#7f72b0"></i>계단 하행</span><span><i style="background:#f08a24"></i>미끄럼틀</span><span><i style="background:#f2c418;height:6px;width:10px;border-radius:3px"></i>손잡이</span></div></div>
     <div class="mid alerts">
       <div class="inc" id="inc" role="status" hidden><i></i><div id="incText"></div></div>
-      <div class="banner" id="banner"><div id="bText"></div><div class="bar"><i id="bBar"></i></div></div>
+      <div class="banner" id="banner"><div class="brow"><div id="bText"></div><button class="bskip" id="bSkip" title="모이는 과정을 건너뛰고 바로 결과 보기">건너뛰기 <svg viewBox="0 0 24 24"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button></div><div class="bar"><i id="bBar"></i></div></div>
       <div class="toast" id="sToast" role="status"><div id="sText"></div><div class="tbtns"><button class="btn" id="sOther"></button><button class="btn" id="sClose">닫기</button></div></div>
     </div>
     <div class="tip" id="tip"></div>
     <div class="mid card glass who" id="who" hidden></div>
+    <div class="mid ana" id="anaPill" role="status" hidden><i class="spin"></i><span id="anaText">시뮬레이션 분석 중…</span><b><i id="anaBar"></i></b></div>
     <div class="ei-back" id="eiBack" hidden></div>
     <div class="event-insight" id="eventInsight" role="dialog" aria-modal="true" aria-labelledby="eiTitle" hidden>
       <h3 id="eiTitle">이벤트 인사이트</h3>

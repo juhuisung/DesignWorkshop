@@ -359,7 +359,7 @@ export class Sim {
     const E = EVENTS[type];
     this.ev = { type, name: E.name, phase: 'gather', t0: this.time, hold: E.hold, holdT: E.hold, free: this.spots[type].slice(), joined: 0, arrived: 0, gatherTime: null,
       near: 0, falls: 0, peakOnStair: 0, peakQueue: 0, moments: [], fb0: this.safe.fallBlock, unsupT: 0, crowdT: 0 };
-    for (const a of this.agents) if (a.kind === 'kid' && !a.leaving) this.joinEvent(a);
+    for (const a of this.agents) if (a.kind === 'kid' && !a.leaving) { a.evSpot = null; a.evType = null; this.joinEvent(a); }
     for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0 && !a.resc) { this.endStepSilently(a); this.chooseNext(a); }
   }
   joinEvent(a) {
@@ -371,7 +371,64 @@ export class Sim {
     const E = EVENTS[ev.type], z = this.zone(E.zone);
     let best = -1, bd = 1e9; ev.free.forEach((s, i) => { const d = Math.hypot(s.x - a.x, s.z - a.z) + (s.f !== a.f ? 20 : 0); if (d < bd) { bd = d; best = i; } });
     const spot = best >= 0 ? ev.free.splice(best, 1)[0] : this.randIn(z);
-    a.plan = []; this.planZone(a, z, 'event', false, spot); a.evSpot = spot;
+    a.plan = []; this.planZone(a, z, 'event', false, spot); a.evSpot = spot; a.evType = ev.type;
+  }
+  teleportAgent(a, f, x, z, keepActivity = false) {
+    const keep = keepActivity && a.cur && a.cur.k === 'act';
+    if (a.cur && !keep) this.cancelStep(a);
+    this.onStair = this.onStair.filter(b => b !== a);
+    this.sliders = this.sliders.filter(b => b !== a);
+    this.qUp.remove(a); this.qDown.remove(a); this.qSlide.remove(a);
+    for (const end of Object.keys(this.hWait)) this.hWait[end] = this.hWait[end].filter(b => b !== a);
+    if (a.handle) this.releaseHandle(a);
+    a.mode = 'floor'; a.f = f; a.x = x; a.z = z; a.y = f * CONFIG.FH;
+    a.lane = null; a.dir = null; a.sup = null; a.twist = 0; a.wob = 0; a.fall = 0;
+    a.path = null; a.pi = 0; a.stuck = 0; a.delay = 0; a.ghost = 0; a.stopped = false; a.waitKind = null;
+    if (!keep) { a.cur = null; a.plan = []; a.state = 'walking'; }
+  }
+  skipRescueToNurse(r) {
+    const k = r.kid, oldPhase = r.ph, N = CONFIG.nurse;
+    let slot = k.nurseSpot != null && this.nurseUse[k.nurseSpot] === k ? k.nurseSpot : -1;
+    if (slot < 0 && k.nurseSpot != null) { if (this.nurseUse[k.nurseSpot] === k) this.nurseUse[k.nurseSpot] = null; k.nurseSpot = null; }
+    if (slot < 0) slot = this.nurseUse.indexOf(null);
+    const act = slot >= 0 ? 'treat' : 'nwait';
+    const spot = slot >= 0 ? { x: N.spots[slot][0], z: N.spots[slot][1] }
+      : N.wait[this.rescues.filter(q => q !== r && q.ph === 'nwait').length % N.wait.length];
+    if (!['treat', 'nwait'].includes(oldPhase)) this.safe.nurseVisits++;
+    if (slot >= 0) { this.nurseUse[slot] = k; k.nurseSpot = slot; }
+    else k.nurseSpot = null;
+    const keepActivity = k.cur && k.cur.k === 'act' && k.cur.act === act;
+    this.teleportAgent(k, 1, spot.x, spot.z, keepActivity);
+    k.destZone = 'nurse'; k.injured = true; k.resc = r;
+    r.ph = act; r.teacher = null;
+    if (!keepActivity) this.startStep(k, { k: 'act', zone: 'nurse', act, dur: act === 'treat' ? this.rand(...N.treat) : 1e9 });
+    const t = this.agents.find(a => a.kind === 'teacher' && a.resc === r);
+    if (t) {
+      const p = freeNear(this.nav[1], spot.x, spot.z + 0.55, this.rng);
+      this.teleportAgent(t, 1, p.x, p.z);
+      t.resc = null; t.stairWatch = false; t.doing = '';
+      this.chooseNext(t);
+    }
+  }
+  skipEvent() {
+    const ev = this.ev;
+    if (!ev) return false;
+    const zone = this.zone(EVENTS[ev.type].zone);
+    ev.peakOnStair = Math.max(ev.peakOnStair, this.onStair.filter(a => a.kind === 'kid').length);
+    ev.peakQueue = Math.max(ev.peakQueue, this.agents.filter(a => a.kind === 'kid' && (a.state === 'waiting' || a.state === 'grabbing')).length);
+    ev.joined = 0; ev.arrived = 0;
+    for (const a of this.agents) {
+      if (a.kind !== 'kid' || a.leaving || a.gone) continue;
+      if (a.injured && a.resc) { this.skipRescueToNurse(a.resc); continue; }
+      const spot = a.evType === ev.type && a.evSpot ? a.evSpot : (ev.free.shift() || this.randIn(zone));
+      this.teleportAgent(a, spot.f == null ? zone.f : spot.f, spot.x, spot.z);
+      a.destZone = zone.id; a.evSpot = spot; a.evType = ev.type;
+      a.evJoined = true; a.evArr = false; a.pendingEvent = false; ev.joined++;
+      this.startStep(a, { k: 'act', zone: zone.id, act: 'event', dur: 1e9 });
+    }
+    ev.gatherTime = Math.max(0, this.time - ev.t0); ev.phase = 'hold'; ev.holdT = 0; ev.skipped = true;
+    this.endEvent();
+    return true;
   }
   cancelStep(a) {
     const st = a.cur;
@@ -383,9 +440,10 @@ export class Sim {
     const ev = this.ev; if (!ev) return;
     this.evLog.push({ type: ev.type, name: ev.name, gatherTime: ev.gatherTime, joined: ev.joined, arrived: ev.arrived,
       near: ev.near, falls: ev.falls, peakOnStair: ev.peakOnStair, peakQueue: ev.peakQueue, dur: this.time - ev.t0,
-      stopT: this.safe.fallBlock - ev.fb0, unsupT: ev.unsupT, crowdT: ev.crowdT, moments: ev.moments.slice() });
+      stopT: this.safe.fallBlock - ev.fb0, unsupT: ev.unsupT, crowdT: ev.crowdT, moments: ev.moments.slice(), skipped: !!ev.skipped });
+    const skipped = ev.skipped;
     this.ev = null;
-    for (const a of this.agents) { a.evJoined = false; a.pendingEvent = false; if (a.cur && a.cur.k === 'act' && a.cur.act === 'event') { a.cur.t = 0; a.delay = this.rand(0, 2); } }
+    for (const a of this.agents) { a.evJoined = false; a.pendingEvent = false; if (a.cur && a.cur.k === 'act' && a.cur.act === 'event') { a.cur.t = skipped ? 4 : 0; a.delay = skipped ? 4 : this.rand(0, 2); } }
     for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0 && !a.resc) { this.endStepSilently(a); this.chooseNext(a); }
   }
   eventTick(dt) {
@@ -1009,6 +1067,29 @@ function freeNear(nav, x, z, rng) { for (let i = 0; i < 30; i++) { const a = rng
 
 /* ------------------------------------------------------------------ A/B 비교 (같은 시드·같은 조건) */
 // script: [{t:초, ev:'lunch'}] 처럼 비교 중 자동으로 실행할 이벤트 목록
+// 같은 이벤트를 여러 번 반복: 시드만 바꾼 새 어린이집에서 warm초 동안 평소처럼 지내다가 이벤트를 시작하고, 끝날 때까지 돌림 (A·B 각각)
+// 화면이 멈추지 않게 한 번에 약 12ms씩만 계산함. 결과 = { A: [이벤트 기록…], B: [이벤트 기록…] }
+export function runEventRepeats(params, type, reps = 10, onProgress, warm = 90) {
+  const out = { A: [], B: [] }, jobs = []; for (let i = 0; i < reps; i++) for (const sc of ['A', 'B']) jobs.push({ sc, seed: (params.seed || 1) + 7919 * (i + 1) });
+  let j = 0, sim = null, t = 0, cancelled = false; const dt = 0.1, cap = warm + 240, now = () => (globalThis.performance ? performance.now() : Date.now());
+  const p = new Promise(resolve => {
+    const tick = () => {
+      if (cancelled) return resolve(null);
+      const t0 = now();
+      while (now() - t0 < 12) {
+        if (!sim) { sim = new Sim({ ...params, scenario: jobs[j].sc, seed: jobs[j].seed, simSpeed: 1 }); t = 0; }
+        if (t < warm) { sim.step(dt); t += dt; if (t >= warm) sim.startEvent(type); continue; }
+        sim.step(dt); t += dt;
+        if (!sim.ev || t >= cap) { if (sim.ev) sim.endEvent(); out[jobs[j].sc].push(sim.evLog[sim.evLog.length - 1]); sim = null; j++; if (j >= jobs.length) { onProgress && onProgress(1); return resolve(out); } }
+      }
+      onProgress && onProgress((j + (sim ? Math.min(1, t / (warm + 150)) : 0)) / jobs.length);
+      setTimeout(tick, 0);
+    };
+    tick();
+  });
+  p.cancel = () => { cancelled = true; };
+  return p;
+}
 export function runComparison(params, seconds, onProgress, script = []) {
   const scen = ['A', 'B'], out = {};
   let k = 0, sim = null, t = 0, si = 0; const dt = 0.1, chunk = 300;

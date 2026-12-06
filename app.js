@@ -1,5 +1,5 @@
 // Kinderail — 한 화면 대시보드: A(일반 계단)와 B(손잡이 레일)를 같은 시드로 동시에 돌리며 안전성을 비교합니다.
-import { Sim, STATES, EVENTS, runComparison, runSweep } from './sim.js';
+import { Sim, STATES, EVENTS, runComparison, runSweep, runEventRepeats } from './sim.js';
 import { SAFETY, SUPPORT_NAME, stepName } from './safety.js';
 import { RAIL_SIDES } from './product.js';
 import { View } from './view.js';
@@ -139,6 +139,26 @@ function paintBanner() {
   if (e.phase === 'gather') { $('bText').innerHTML = `<b>${e.name}</b> · 모이는 중 ${e.arrived}/${e.joined}명 · ${Math.round(e.elapsed)}초 경과 · ${danger}`; $('bBar').style.width = (e.joined ? e.arrived / e.joined * 100 : 0) + '%'; }
   else { $('bText').innerHTML = `<b>${e.name}</b> · 모두 모였어요 (${Math.round(e.gatherTime)}초 걸림) · ${danger} · ${Math.max(0, Math.ceil(e.holdT))}초 뒤 자유 놀이`; $('bBar').style.width = (100 - e.holdT / e.hold * 100) + '%'; }
 }
+// 이벤트 건너뛰기: 아이들을 이벤트 위치로, 다친 아이는 보건실로 즉시 이동하고 결과를 바로 보여 줌.
+let skipping = false;
+$('bSkip').addEventListener('click', () => {
+  if (skipping || (!sims.A.ev && !sims.B.ev)) return;
+  skipping = true;
+  const btn = $('bSkip'), type = sims.A.ev?.type || sims.B.ev?.type;
+  btn.disabled = true;
+  try {
+    for (const s of [sims.A, sims.B]) {
+      if (s.ev) s.skipEvent();
+      else if (type && s.evLog.at(-1)?.type === type) s.evLog.at(-1).skipped = true;
+    }
+    if (anaJob) { anaJob.cancel(); anaJob = null; }
+    anaQueue = [];
+    paintEvents(); paintEvLog(); checkEventInsight();
+  } finally {
+    skipping = false;
+    btn.disabled = false;
+  }
+});
 let evLogN = -1;
 function paintEvLog() {
   const n = sims.A.evLog.length + sims.B.evLog.length; if (n === evLogN) return; evLogN = n;
@@ -147,23 +167,56 @@ function paintEvLog() {
     rows.push(`<tr><td>${a.name}</td><td>A ${g(a)} · B ${g(b)}</td><td><button class="lnk" data-ev="${i}">분석 보기</button></td></tr>`); }
   $('evLog').innerHTML = rows.length ? `<table><tr><th>최근 이벤트</th><th>모이는 데</th><th></th></tr>${rows.join('')}</table>` : '';
 }
-$('evLog').addEventListener('click', e => { const b = e.target.closest('button[data-ev]'); if (b) showEventInsight(+b.dataset.ev); });
+$('evLog').addEventListener('click', e => { const b = e.target.closest('button[data-ev]'); if (b) analyzeEvent(+b.dataset.ev); });
 
 /* ---------------- 이벤트 분석 팝업: A와 B가 같은 이벤트를 모두 마치면 화면 가운데에 인사이트와 분석을 띄움 */
 const SUP = { none: '아무것도 안 잡음', wall: '벽 난간', handle: '손잡이' };
-let evShown = 0;
+const REPS = 10;
+let evShown = 0, evRep = [], anaJob = null, anaQueue = [];
 function checkEventInsight() {
   const m = Math.min(sims.A.evLog.length, sims.B.evLog.length);
-  if (m < evShown) evShown = m;                       // 다시 시작해서 기록이 비었을 때
-  if (m > evShown) { evShown = m; const i = m - 1; setTimeout(() => { if (Math.min(sims.A.evLog.length, sims.B.evLog.length) > i) showEventInsight(i); }, 900); }   // 이벤트가 끝나고 잠깐 뒤에
+  if (m < evShown) { evShown = m; evRep = []; anaQueue = []; if (anaJob) { anaJob.cancel(); anaJob = null; } showAna(false); }   // 다시 시작해서 기록이 비었을 때
+  if (m > evShown) {
+    evShown = m;
+    const i = m - 1, a = sims.A.evLog[i], b = sims.B.evLog[i];
+    if (a.skipped && b.skipped) {
+      evRep[i] = { A: [a], B: [b], reps: 1, quick: true };
+      showAna(false); showEventInsight(i);
+    } else analyzeEvent(i, true);
+  }
+}
+// 이벤트가 끝나면: 같은 이벤트를 A·B 각각 10번 더 돌려 보고(반복 분석) 팝업을 띄움. 계산하는 동안 작게 '시뮬레이션 분석 중…'
+function analyzeEvent(i, auto) {
+  if (evRep[i]) return showEventInsight(i);
+  if (anaJob) { if (!anaQueue.includes(i)) anaQueue.push(i); return; }
+  const a = sims.A.evLog[i]; if (!a) return;
+  showAna(true, 0, a.name);
+  const params = JSON.parse(JSON.stringify({ ...sim.P, scenario: 'A' }));
+  anaJob = runEventRepeats(params, a.type, REPS, p => showAna(true, p, a.name));
+  anaJob.then(r => { anaJob = null; if (!r) return; evRep[i] = r; showAna(false); showEventInsight(i);
+    const n = anaQueue.shift(); if (n != null) setTimeout(() => analyzeEvent(n), 300); });
+}
+// 알림 상태는 anaOn 하나로만 정함: 100%가 되거나 분석이 끝나면 바로 사라짐 (예약된 '보이기'가 늦게 실행돼도 다시 켜지지 않음)
+let anaOn = false, anaHide = 0;
+function showAna(on, p = 0, name = '') {
+  const el = $('anaPill');
+  if (on && p < 1) {
+    $('anaText').textContent = `${name} 시뮬레이션 분석 중… ${Math.round(p * 100)}%`; $('anaBar').style.width = (p * 100).toFixed(0) + '%';
+    if (anaOn) return; anaOn = true; clearTimeout(anaHide); el.hidden = false; requestAnimationFrame(() => { if (anaOn) el.classList.add('on'); });
+  } else {
+    if (!anaOn && el.hidden) return; anaOn = false; el.classList.remove('on'); clearTimeout(anaHide);
+    anaHide = setTimeout(() => { if (!anaOn) el.hidden = true; }, 350);
+  }
 }
 function showEventInsight(i) {
   const a = sims.A.evLog[i], b = sims.B.evLog[i]; if (!a || !b) return;
-  const risk = e => e.near + e.falls, ra = risk(a), rb = risk(b), f1 = v => v == null ? '—' : v.toFixed(0), sec = v => v == null ? '중단' : Math.round(v) + '초';
+  const risk = e => e.near + e.falls, ra = risk(a), rb = risk(b), quick = !!(a.skipped && b.skipped), f1 = v => v == null ? '—' : v.toFixed(0), sec = v => v == null ? '중단' : Math.round(v) + '초';
   const pctLess = ra ? Math.round((1 - rb / ra) * 100) : 0, dG = a.gatherTime != null && b.gatherTime != null ? b.gatherTime - a.gatherTime : null;
   // 인사이트 문장
   const ins = [];
-  if (!ra && !rb) ins.push('<b>두 계단 모두 위험한 순간 없이</b> 모였어요. 아이 수를 늘리거나 다른 이벤트로 다시 보면 차이가 드러나요.');
+  if (a.skipped || b.skipped) ins.push('<b>건너뛰기를 눌러 아이들을 목적지로 즉시 이동했어요.</b> 다친 아이는 보건실로 보냈으며, 반복 분석 없이 이번 이벤트 기록만 표시합니다.');
+  if (!ra && !rb) ins.push(quick ? '<b>건너뛰기 전까지 위험한 순간은 기록되지 않았어요.</b>' : '<b>두 계단 모두 위험한 순간 없이</b> 모였어요. 아이 수를 늘리거나 다른 이벤트로 다시 보면 차이가 드러나요.');
+  else if (quick) ins.push(`이번 이벤트 기록: A 위험한 순간 ${ra}건, B ${rb}건 (휘청임 + 넘어짐).`);
   else if (rb < ra) ins.push(`<b>손잡이 레일(B)에서 위험한 순간이 ${ra}건 → ${rb}건으로 ${pctLess}% 줄었어요.</b>${a.falls > b.falls ? ` 넘어짐은 ${a.falls}회 → ${b.falls}회예요.` : ''}`);
   else if (rb > ra) ins.push(`<b>이번에는 B에서 위험한 순간이 더 많았어요 (A ${ra}건, B ${rb}건).</b> 한 번의 이벤트는 우연이 커서, 여러 번 반복해 보는 게 좋아요.`);
   else ins.push(`<b>A와 B 모두 위험한 순간이 ${ra}건</b>으로 같았어요.`);
@@ -193,29 +246,46 @@ function showEventInsight(i) {
   const D = Math.max(a.dur, b.dur, 1), line = (e, k) => `<div class="eitl"><span>${k}</span><div>${e.gatherTime != null ? `<em style="left:${e.gatherTime / D * 100}%" title="모두 모임"></em>` : ''}${e.moments.map(x =>
     `<i class="${x.fall ? 'f' : ''}" style="left:${x.t / D * 100}%" title="${Math.round(x.t)}초 · ${x.name} ${x.kind} · ${x.step} · ${x.dir === 'down' ? '내려가는 중' : '올라가는 중'} · ${SUP[x.sup] || ''}${x.crowd ? ' · 앞사람과 가까움' : ''}"></i>`).join('')}</div></div>`;
   const list = all.sort((p, q) => p.t - q.t).slice(0, 6).map(x => `<li><b>${Math.round(x.t)}초 · ${x.sc}</b> ${x.name} ${x.kind} — ${x.step}, ${x.dir === 'down' ? '내려가는 중' : '올라가는 중'}, ${SUP[x.sup] || ''}${x.crowd ? ', 앞사람과 가까움' : ''}${x.pass ? ', 반대 방향 아이와 스침' : ''} (계단 위 ${x.onStair}명)</li>`).join('');
-  // ── 첫 화면: 한눈에 보는 요약 (색으로 결과를 바로 알 수 있게) ──
-  const tone = e => e.falls ? 'bad' : risk(e) ? 'warn' : 'good';
-  const verdict = !ra && !rb ? ['same', '✓', '두 계단 모두 위험한 순간이 없었어요']
-    : rb < ra ? ['good', '↓', `손잡이 레일(B)이 위험한 순간을 ${pctLess}% 줄였어요`]
-    : rb > ra ? ['bad', '!', '이번에는 B에서 위험한 순간이 더 많았어요'] : ['same', '=', `A와 B 모두 위험한 순간이 ${ra}건이었어요`];
-  const dots = e => e.moments.length ? e.moments.map(x => `<i class="${x.fall ? 'f' : ''}" title="${Math.round(x.t)}초 · ${x.name} ${x.kind}"></i>`).join('') : '<span>없음</span>';
-  const card = (e, k, nm) => `<div class="eicard ${k.toLowerCase()} ${tone(e)}"><div class="eick"><i class="sw ${k.toLowerCase()}"></i>${k} · ${nm}</div>
-    <div class="eibig">${risk(e)}<small>건</small></div><div class="eilbl">위험한 순간${e.falls ? ` · 넘어짐 <b>${e.falls}</b>` : ''}</div><div class="eidots">${dots(e)}</div></div>`;
-  const bar = (l, va, vb, unit, low = true) => { const mx = Math.max(va || 0, vb || 0, 1e-9), wa = (va || 0) / mx * 100, wb = (vb || 0) / mx * 100, win = va === vb ? '' : (low ? (vb < va ? 'b' : 'a') : (vb > va ? 'b' : 'a'));
-    const v = x => x == null ? '중단' : Math.round(x) + unit;
-    return `<div class="eibar"><div class="eibl">${l}</div><div class="eibr a${win === 'a' ? ' win' : ''}"><span style="width:${wa}%"></span><b>${v(va)}</b></div><div class="eibr b${win === 'b' ? ' win' : ''}"><span style="width:${wb}%"></span><b>${v(vb)}</b></div></div>`; };
-  const hero = `<div class="eihero">
-    <div class="eiverdict ${verdict[0]}"><span>${verdict[1]}</span><div><b>${verdict[2]}</b><small>${a.name} · 같은 아이들이 A와 B에서 동시에 모였어요</small></div></div>
-    <div class="eicards">${card(a, 'A', '일반 계단')}${card(b, 'B', '손잡이 레일')}</div>
-    <div class="eibars">${bar('위험한 순간', ra, rb, '건')}${bar('모이는 데 걸린 시간', a.gatherTime, b.gatherTime, '초')}${bar('계단이 붐빈 시간', a.crowdT, b.crowdT, '초')}${bar('계단 앞 최대 대기 줄', a.peakQueue, b.peakQueue, '명')}</div>
-    <div class="eilg0"><span><i class="g"></i>안전 (0건)</span><span><i class="w"></i>휘청임</span><span><i class="r"></i>넘어짐</span><span class="win">더 나은 쪽</span></div>
-    <div class="eimore">아래로 내리면 자세한 분석 <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>`;
+  // ── 첫 화면: 반복 분석 또는 건너뛴 실제 이벤트의 결과 ──
+  const R = evRep[i], RA = R.A, RB = R.B, reps = R.reps || REPS, sum = (L, f) => L.reduce((t, e) => t + f(e), 0), avg = (L, f) => { const v = L.map(f).filter(x => x != null); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
+  const tA = sum(RA, risk), tB = sum(RB, risk), fA = sum(RA, e => e.falls), fB = sum(RB, e => e.falls), gA = avg(RA, e => e.gatherTime), gB = avg(RB, e => e.gatherTime);
+  const cut = tA ? Math.round((1 - tB / tA) * 100) : 0;
+  const verdict = quick ? ['same', `이번 이벤트에서 위험한 순간 A ${tA}번 · B ${tB}번`]
+    : !tA && !tB ? ['same', `${reps}번 반복해도 두 계단 모두 위험한 순간이 없었어요`]
+    : tB < tA ? ['good', `손잡이 레일이 위험한 순간을 ${cut}% 줄여요`] : tB > tA ? ['bad', '손잡이 레일에서 위험한 순간이 더 많았어요'] : ['same', 'A와 B의 위험한 순간이 같았어요'];
+  const col = (t, o) => t === o ? 'same' : t < o ? 'good' : 'bad', mx = Math.max(tA, tB, 1);
+  const big = (k, nm, t, f, o) => `<div class="eis ${col(t, o)}"><div class="eisk"><i class="sw ${k.toLowerCase()}"></i>${k} · ${nm}</div><div class="eisn">${t}<small>번</small></div>
+    <div class="eisb"><span style="width:${t / mx * 100}%"></span></div><div class="eisf">넘어짐 ${f}번</div></div>`;
+  const gLine = gA != null && gB != null ? `모이는 데 평균 A ${Math.round(gA)}초 · B ${Math.round(gB)}초` : '';
+  // 자세한 분석: 10번 반복 표 + 이번 이벤트(화면에서 본 것) 분석
+  const rrow = (l, va, vb, unit = '', low = true) => { const w = va == null || vb == null || Math.abs(va - vb) < 1e-9 ? '' : (low ? (vb < va ? 'b' : 'a') : (vb > va ? 'b' : 'a')), v = x => x == null ? '—' : (Math.round(x * 10) / 10) + unit;
+    return `<tr><td>${l}</td><td class="${w === 'a' ? 'win' : ''}">${v(va)}</td><td class="${w === 'b' ? 'win' : ''}">${v(vb)}</td></tr>`; };
+  const anyRisk = L => L.filter(e => risk(e) > 0).length;
+  const rtbl = `<table class="eit"><tr><th>${quick ? '이번 이벤트' : `${reps}번 반복 (한 번 평균)`}</th><th><i class="sw a"></i>A 일반 계단</th><th><i class="sw b"></i>B 손잡이 레일</th></tr>
+    ${rrow('위험한 순간이 있었던 횟수', anyRisk(RA), anyRisk(RB), quick ? '회' : `/${reps}번`)}${rrow('위험한 순간 (휘청임 + 넘어짐)', tA / reps, tB / reps, '번')}${rrow('넘어짐', fA / reps, fB / reps, '번')}
+    ${rrow('계단이 멈춘 시간', avg(RA, e => e.stopT), avg(RB, e => e.stopT), '초')}${rrow('모이는 데 걸린 시간', gA, gB, '초')}${rrow('계단 위 최대 인원', avg(RA, e => e.peakOnStair), avg(RB, e => e.peakOnStair), '명', null)}
+    ${rrow('계단 앞 최대 대기 줄', avg(RA, e => e.peakQueue), avg(RB, e => e.peakQueue), '명')}${rrow('계단이 붐빈 시간 (6명 이상)', avg(RA, e => e.crowdT), avg(RB, e => e.crowdT), '초')}
+    ${rrow('아무것도 안 잡고 계단에 있던 시간', avg(RA, e => e.unsupT), avg(RB, e => e.unsupT), '명·초')}</table>`;
+  const rmom = [...RA.flatMap(e => e.moments.map(x => ({ ...x, sc: 'A' }))), ...RB.flatMap(e => e.moments.map(x => ({ ...x, sc: 'B' })))];
+  const rins = [];
+  if (rmom.length) { const g = rmom.filter(x => x.phase === 'gather').length, cr = rmom.filter(x => x.crowd || x.onStair >= 6).length, dn = rmom.filter(x => x.dir === 'down').length, ma = rmom.filter(x => x.sc === 'A'), none = ma.filter(x => x.sup === 'none').length;
+    rins.push(`${quick ? '이번 이벤트에서' : `${reps}번 동안`} 위험한 순간 ${rmom.length}번 중 <b>${Math.round(g / rmom.length * 100)}%가 모이는 중</b>에, ${Math.round(cr / rmom.length * 100)}%가 앞사람과 너무 가깝거나 계단 위에 6명 이상일 때, ${Math.round(dn / rmom.length * 100)}%가 내려가는 중에 일어났어요.`);
+    if (ma.length) rins.push(`A에서 휘청인 아이의 <b>${Math.round(none / ma.length * 100)}%는 아무것도 잡지 않고</b> 있었어요. 나머지는 벽 난간을 잡느라 몸이 틀어져 있었어요.`);
+    const cnt = {}; for (const x of rmom) if (x.step) cnt[x.step] = (cnt[x.step] || 0) + 1; const top = Object.entries(cnt).sort((p, q) => q[1] - p[1])[0]; if (top && top[1] > 1) rins.push(`가장 많이 휘청인 곳은 <b>${top[0]}</b>이에요 (${top[1]}번).`); }
+  if (gA != null && gB != null) rins.push(Math.abs(gB - gA) < 3 ? '모이는 시간은 A와 B가 거의 같아요. 안전해진 만큼 시간이 더 들지 않아요.' : gB > gA ? `대신 B는 모이는 데 평균 <b>${Math.round(gB - gA)}초 더</b> 걸려요. 손잡이를 기다리고 펴는 시간만큼이에요.` : `B가 모이는 데 평균 <b>${Math.round(gA - gB)}초 덜</b> 걸려요.`);
   $('eiTitle').textContent = `${a.name} · 이벤트 분석`;
-  $('eiText').innerHTML = `${hero}<p class="eisub">모두가 한 곳으로 모일 때 계단이 가장 붐벼요. 같은 아이들이 A와 B에서 같은 이벤트를 치른 결과예요.</p>
-    <h4>인사이트</h4><ul class="eiins">${ins.map(x => `<li>${x}</li>`).join('')}</ul>
+  $('eiText').innerHTML = `<div class="eisimple">
+    <div class="eiv ${verdict[0]}">${verdict[1]}</div><p class="eivs">${quick ? '건너뛰기로 아이들을 목적지에 이동시킨 이번 이벤트 결과' : `${a.name} 이벤트를 A와 B에서 ${reps}번씩 반복했을 때 위험한 순간 (휘청임 + 넘어짐)`}</p>
+    <div class="eiss">${big('A', '일반 계단', tA, fA, tB)}${big('B', '손잡이 레일', tB, fB, tA)}</div>${gLine ? `<p class="eivs">${gLine}</p>` : ''}</div>
+    <button class="btn eimorebtn" id="eiMore" aria-expanded="false">자세한 분석 보기 <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="eidetail" id="eiDetail"><div>
+    <h4>${quick ? '이번 이벤트 결과' : `${reps}번 반복 분석`}</h4><ul class="eiins">${rins.map(x => `<li>${x}</li>`).join('') || `<li>${quick ? '이번 이벤트에서' : '반복하는 동안'} 위험한 순간이 없었어요.</li>`}</ul>${rtbl}
+    <h4>이번 이벤트 (화면에서 본 것)</h4><ul class="eiins">${ins.map(x => `<li>${x}</li>`).join('')}</ul>
     <h4>위험했던 순간</h4>${line(a, 'A')}${line(b, 'B')}<div class="eilg"><span><i></i>휘청임</span><span><i class="f"></i>넘어짐</span><span><em></em>모두 모임</span><span>0초 → ${Math.round(D)}초</span></div>
-    ${list ? `<ul class="eimo">${list}</ul>` : '<p class="note">기록된 위험한 순간이 없어요.</p>'}
-    <h4>전체 수치</h4>${tbl}`;
+    ${list ? `<ul class="eimo">${list}</ul>` : '<p class="note">이번 이벤트에서는 기록된 위험한 순간이 없어요.</p>'}
+    <h4>이번 이벤트 전체 수치</h4>${tbl}</div></div>`;
+  $('eiMore').addEventListener('click', e => { const d = $('eiDetail'), on = !d.classList.contains('on'); d.classList.toggle('on', on); e.currentTarget.setAttribute('aria-expanded', on);
+    e.currentTarget.firstChild.textContent = on ? '자세한 분석 접기 ' : '자세한 분석 보기 '; if (on) setTimeout(() => $('eventInsight').scrollTo({ top: $('eiMore').offsetTop - 12, behavior: 'smooth' }), 60); });
   openInsight();
 }
 // 팝업은 갑자기 뜨지 않게: 배경이 먼저 흐려지고, 카드가 살짝 떠오르며 나타남 (닫을 때도 서서히)
