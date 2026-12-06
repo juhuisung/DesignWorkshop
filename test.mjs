@@ -32,7 +32,7 @@ for(const n of [5,20,50]) { const {su}=run('A'+n,{childCount:n}); ok(su.passes>0
 const evHook=(sim,t)=>{ if(Math.abs(t-100)<0.025) sim.startEvent('lunch'); if(Math.abs(t-300)<0.025) sim.startEvent('story'); if(Math.abs(t-480)<0.025) sim.startEvent('home'); };
 { const {su}=run('events',{childCount:40,teachers:3},720,evHook); ok(su.events.length===3,'events not completed '+su.events.length); ok(su.events.every(e=>e.gatherTime!=null),'gather time missing'); }
 for(const rs of ['both','outer','inner']) { const {su}=run('B-'+rs,{childCount:30,scenario:'B',product:{railSide:rs}}); ok(su.handleUseRate>0,'handle unused '+rs); }
-run('B-narrow',{childCount:30,stairWidth:1.0,scenario:'B'});
+run('B-narrow',{childCount:30,stairWidth:1.0,scenario:'B',product:{handles:1}});
 run('B-3handles',{childCount:40,scenario:'B',product:{handles:3}});
 run('B-8handles',{childCount:50,scenario:'B',product:{handles:8},railSide:'outer'});
 run('B-events',{childCount:50,teachers:4,scenario:'B'},620,evHook);

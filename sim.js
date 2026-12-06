@@ -24,7 +24,7 @@ export const CONFIG = {
 };
 
 export const DEFAULTS = {
-  childCount: 24, teachers: 2, walkSpeed: 1.0, spawnRate: 20, simSpeed: 1,
+  childCount: 35, teachers: 2, walkSpeed: 1.0, spawnRate: 20, simSpeed: 2,
   dist: { stair: 30, slide: 15, read: 15, toy: 25, rest: 15 }, // stair = 다른 층 공간으로 옮겨 갈 의향(%), 나머지 = 활동 선호도
   stairWidth: 1.6, riser: 0.15, stairCap: 14,
   age: 'mix',                                 // 'mix' = 만 3~6세 섞임, 또는 3·4·5·6

@@ -9,7 +9,7 @@
 
 export const PRODUCT_DEFAULTS = {
   railSide: 'both',    // 레일 위치
-  handles: 1,          // 레일 하나당 손잡이 개수 (1~8)
+  handles: 5,          // 레일 하나당 손잡이 개수 (1~8)
   callSpeed: 0.8,      // 호출 시 손잡이가 접힌 채로 레일을 따라 움직이는 속도, m/s
   grabTime: 1.0,       // 손잡이를 펴고 잡는 데 걸리는 시간, 초
   speedUp: 1.15,       // 손잡이를 밀며 오를 때 계단 속도 배율 (일반 계단 대비, 약간 빨라짐)

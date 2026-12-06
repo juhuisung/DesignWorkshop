@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const sims = { A: new Sim({ scenario: 'A' }), B: new Sim({ scenario: 'B' }) };
 let scen = 'A', sim = sims.A;
 const view = new View($('stage'), sim);
-let speed = 1, lastSpeed = 1, last = performance.now(), statsAcc = 0, cmpAcc = 1, stats = sim.stats(), hoverId = null;
+let speed = 2, lastSpeed = 2, last = performance.now(), statsAcc = 0, cmpAcc = 1, stats = sim.stats(), hoverId = null;
 
 // '넘어짐 재현'으로 일부러 만든 휘청임·넘어짐은 비교에서 뺍니다.
 const forced = { A: { near: 0, falls: 0 }, B: { near: 0, falls: 0 } };
@@ -347,11 +347,11 @@ const GUIDE = [
 let gi = 0;
 function openGuide() { gi = 0; $('guide').hidden = false; GUIDE[0].go(); view.focusStair(); if (!view.safeOn) $('tSafe').click(); paintGuide(); }
 function paintGuide() { const g = GUIDE[gi]; $('gTitle').textContent = g.t; $('gText').innerHTML = g.p; $('gNext').textContent = g.b; document.querySelectorAll('.gsteps span').forEach(x => x.classList.toggle('on', +x.dataset.g === gi)); }
-function closeGuide() { $('guide').hidden = true; try { localStorage.setItem('kf_guide', '1'); } catch (_) {} }
+function closeGuide() { $('guide').hidden = true; }
 $('gNext').addEventListener('click', () => { if (gi === GUIDE.length - 1) { closeGuide(); view.home(); return; } gi++; if (GUIDE[gi].go) GUIDE[gi].go(); paintGuide(); });
 $('gSkip').addEventListener('click', closeGuide);
 $('gOpen').addEventListener('click', openGuide);
-{ let seen = false; try { seen = localStorage.getItem('kf_guide') === '1'; } catch (_) {} if (!seen) setTimeout(openGuide, 400); }
+openGuide();
 
 /* ---------------- 유저 저니 (아이를 누르면 지도 위 카드) */
 const zoneName = id => id === 'stair' ? '계단' : id === 'sliderun' ? '미끄럼틀 타기' : id.startsWith('ev:') ? (EVENTS[id.slice(3)]?.name || '이벤트') : (sim.world.zones.find(z => z.id === id)?.name || id);

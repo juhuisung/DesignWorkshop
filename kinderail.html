@@ -430,7 +430,7 @@ h1{font-weight:500;font-size:34px;letter-spacing:-.025em}
 
   <!-- 아래: 배속, 층 -->
   <div class="bottom">
-    <div class="seg" id="speedSeg" role="group" aria-label="시뮬레이션 배속"><button class="pg" data-s="0" aria-pressed="false" aria-label="정지">Ⅱ</button><button class="pg" data-s="0.5" aria-pressed="false">0.5×</button><button class="pg" data-s="1" aria-pressed="true">1×</button><button class="pg" data-s="2" aria-pressed="false">2×</button><button class="pg" data-s="4" aria-pressed="false">4×</button></div>
+    <div class="seg" id="speedSeg" role="group" aria-label="시뮬레이션 배속"><button class="pg" data-s="0" aria-pressed="false" aria-label="정지">Ⅱ</button><button class="pg" data-s="0.5" aria-pressed="false">0.5×</button><button class="pg" data-s="1" aria-pressed="false">1×</button><button class="pg" data-s="2" aria-pressed="true">2×</button><button class="pg" data-s="4" aria-pressed="false">4×</button></div>
     <span class="sep"></span>
     <div class="seg" id="floorSeg" role="group" aria-label="층"><button class="pg" data-f="1F" aria-pressed="false">1층</button><button class="pg" data-f="2F" aria-pressed="false">2층</button><button class="pg" data-f="both" aria-pressed="true">전체</button></div>
   </div>
@@ -545,7 +545,7 @@ h1{font-weight:500;font-size:34px;letter-spacing:-.025em}
 
 const PRODUCT_DEFAULTS = {
   railSide: 'both',    // 레일 위치
-  handles: 1,          // 레일 하나당 손잡이 개수 (1~8)
+  handles: 5,          // 레일 하나당 손잡이 개수 (1~8)
   callSpeed: 0.8,      // 호출 시 손잡이가 접힌 채로 레일을 따라 움직이는 속도, m/s
   grabTime: 1.0,       // 손잡이를 펴고 잡는 데 걸리는 시간, 초
   speedUp: 1.15,       // 손잡이를 밀며 오를 때 계단 속도 배율 (일반 계단 대비, 약간 빨라짐)
@@ -684,7 +684,7 @@ const CONFIG = {
 };
 
 const DEFAULTS = {
-  childCount: 24, teachers: 2, walkSpeed: 1.0, spawnRate: 20, simSpeed: 1,
+  childCount: 35, teachers: 2, walkSpeed: 1.0, spawnRate: 20, simSpeed: 2,
   dist: { stair: 30, slide: 15, read: 15, toy: 25, rest: 15 }, // stair = 다른 층 공간으로 옮겨 갈 의향(%), 나머지 = 활동 선호도
   stairWidth: 1.6, riser: 0.15, stairCap: 14,
   age: 'mix',                                 // 'mix' = 만 3~6세 섞임, 또는 3·4·5·6
@@ -2099,7 +2099,7 @@ const $ = id => document.getElementById(id);
 const sims = { A: new Sim({ scenario: 'A' }), B: new Sim({ scenario: 'B' }) };
 let scen = 'A', sim = sims.A;
 const view = new View($('stage'), sim);
-let speed = 1, lastSpeed = 1, last = performance.now(), statsAcc = 0, cmpAcc = 1, stats = sim.stats(), hoverId = null;
+let speed = 2, lastSpeed = 2, last = performance.now(), statsAcc = 0, cmpAcc = 1, stats = sim.stats(), hoverId = null;
 
 // '넘어짐 재현'으로 일부러 만든 휘청임·넘어짐은 비교에서 뺍니다.
 const forced = { A: { near: 0, falls: 0 }, B: { near: 0, falls: 0 } };
@@ -2437,11 +2437,11 @@ const GUIDE = [
 let gi = 0;
 function openGuide() { gi = 0; $('guide').hidden = false; GUIDE[0].go(); view.focusStair(); if (!view.safeOn) $('tSafe').click(); paintGuide(); }
 function paintGuide() { const g = GUIDE[gi]; $('gTitle').textContent = g.t; $('gText').innerHTML = g.p; $('gNext').textContent = g.b; document.querySelectorAll('.gsteps span').forEach(x => x.classList.toggle('on', +x.dataset.g === gi)); }
-function closeGuide() { $('guide').hidden = true; try { localStorage.setItem('kf_guide', '1'); } catch (_) {} }
+function closeGuide() { $('guide').hidden = true; }
 $('gNext').addEventListener('click', () => { if (gi === GUIDE.length - 1) { closeGuide(); view.home(); return; } gi++; if (GUIDE[gi].go) GUIDE[gi].go(); paintGuide(); });
 $('gSkip').addEventListener('click', closeGuide);
 $('gOpen').addEventListener('click', openGuide);
-{ let seen = false; try { seen = localStorage.getItem('kf_guide') === '1'; } catch (_) {} if (!seen) setTimeout(openGuide, 400); }
+openGuide();
 
 /* ---------------- 유저 저니 (아이를 누르면 지도 위 카드) */
 const zoneName = id => id === 'stair' ? '계단' : id === 'sliderun' ? '미끄럼틀 타기' : id.startsWith('ev:') ? (EVENTS[id.slice(3)]?.name || '이벤트') : (sim.world.zones.find(z => z.id === id)?.name || id);
