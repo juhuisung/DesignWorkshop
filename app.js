@@ -135,16 +135,104 @@ function paintBanner() {
   const e = stats.ev, b = $('banner');
   if (!e) { b.classList.remove('on'); return; }
   b.classList.add('on');
-  if (e.phase === 'gather') { $('bText').innerHTML = `<b>${e.name}</b> · 모이는 중 ${e.arrived}/${e.joined}명 · ${Math.round(e.elapsed)}초 경과`; $('bBar').style.width = (e.joined ? e.arrived / e.joined * 100 : 0) + '%'; }
-  else { $('bText').innerHTML = `<b>${e.name}</b> · 모두 모였어요 (${Math.round(e.gatherTime)}초 걸림) · ${Math.max(0, Math.ceil(e.holdT))}초 뒤 자유 놀이`; $('bBar').style.width = (100 - e.holdT / e.hold * 100) + '%'; }
+  const danger = `위험 ${e.near + e.falls}건 · 계단 최대 ${e.peakOnStair}명`;
+  if (e.phase === 'gather') { $('bText').innerHTML = `<b>${e.name}</b> · 모이는 중 ${e.arrived}/${e.joined}명 · ${Math.round(e.elapsed)}초 경과 · ${danger}`; $('bBar').style.width = (e.joined ? e.arrived / e.joined * 100 : 0) + '%'; }
+  else { $('bText').innerHTML = `<b>${e.name}</b> · 모두 모였어요 (${Math.round(e.gatherTime)}초 걸림) · ${danger} · ${Math.max(0, Math.ceil(e.holdT))}초 뒤 자유 놀이`; $('bBar').style.width = (100 - e.holdT / e.hold * 100) + '%'; }
 }
 let evLogN = -1;
 function paintEvLog() {
   const n = sims.A.evLog.length + sims.B.evLog.length; if (n === evLogN) return; evLogN = n;
-  const row = (s, k) => s.evLog.slice(-3).reverse().map(e => `<tr><td>${k} · ${e.name}</td><td>${e.gatherTime == null ? '중단' : Math.round(e.gatherTime) + '초'}</td><td>${e.arrived}/${e.joined}명</td></tr>`).join('');
-  const rows = row(sims.A, 'A') + row(sims.B, 'B');
-  $('evLog').innerHTML = rows ? `<table><tr><th>최근 이벤트</th><th>모이는 데</th><th>도착</th></tr>${rows}</table>` : '';
+  const m = Math.min(sims.A.evLog.length, sims.B.evLog.length), rows = [];
+  for (let i = m - 1; i >= Math.max(0, m - 3); i--) { const a = sims.A.evLog[i], b = sims.B.evLog[i], g = e => e.gatherTime == null ? '중단' : Math.round(e.gatherTime) + '초';
+    rows.push(`<tr><td>${a.name}</td><td>A ${g(a)} · B ${g(b)}</td><td><button class="lnk" data-ev="${i}">분석 보기</button></td></tr>`); }
+  $('evLog').innerHTML = rows.length ? `<table><tr><th>최근 이벤트</th><th>모이는 데</th><th></th></tr>${rows.join('')}</table>` : '';
 }
+$('evLog').addEventListener('click', e => { const b = e.target.closest('button[data-ev]'); if (b) showEventInsight(+b.dataset.ev); });
+
+/* ---------------- 이벤트 분석 팝업: A와 B가 같은 이벤트를 모두 마치면 화면 가운데에 인사이트와 분석을 띄움 */
+const SUP = { none: '아무것도 안 잡음', wall: '벽 난간', handle: '손잡이' };
+let evShown = 0;
+function checkEventInsight() {
+  const m = Math.min(sims.A.evLog.length, sims.B.evLog.length);
+  if (m < evShown) evShown = m;                       // 다시 시작해서 기록이 비었을 때
+  if (m > evShown) { evShown = m; const i = m - 1; setTimeout(() => { if (Math.min(sims.A.evLog.length, sims.B.evLog.length) > i) showEventInsight(i); }, 900); }   // 이벤트가 끝나고 잠깐 뒤에
+}
+function showEventInsight(i) {
+  const a = sims.A.evLog[i], b = sims.B.evLog[i]; if (!a || !b) return;
+  const risk = e => e.near + e.falls, ra = risk(a), rb = risk(b), f1 = v => v == null ? '—' : v.toFixed(0), sec = v => v == null ? '중단' : Math.round(v) + '초';
+  const pctLess = ra ? Math.round((1 - rb / ra) * 100) : 0, dG = a.gatherTime != null && b.gatherTime != null ? b.gatherTime - a.gatherTime : null;
+  // 인사이트 문장
+  const ins = [];
+  if (!ra && !rb) ins.push('<b>두 계단 모두 위험한 순간 없이</b> 모였어요. 아이 수를 늘리거나 다른 이벤트로 다시 보면 차이가 드러나요.');
+  else if (rb < ra) ins.push(`<b>손잡이 레일(B)에서 위험한 순간이 ${ra}건 → ${rb}건으로 ${pctLess}% 줄었어요.</b>${a.falls > b.falls ? ` 넘어짐은 ${a.falls}회 → ${b.falls}회예요.` : ''}`);
+  else if (rb > ra) ins.push(`<b>이번에는 B에서 위험한 순간이 더 많았어요 (A ${ra}건, B ${rb}건).</b> 한 번의 이벤트는 우연이 커서, 여러 번 반복해 보는 게 좋아요.`);
+  else ins.push(`<b>A와 B 모두 위험한 순간이 ${ra}건</b>으로 같았어요.`);
+  if (dG != null) ins.push(Math.abs(dG) < 3 ? `모이는 시간은 거의 같아요 (A ${sec(a.gatherTime)}, B ${sec(b.gatherTime)}). 안전해진 만큼 시간이 더 들지 않았어요.`
+    : dG > 0 ? `대신 B는 모이는 데 <b>${Math.round(dG)}초 더</b> 걸렸어요. 손잡이를 잡고 호출하는 시간만큼이에요.` : `B가 모이는 데 <b>${Math.round(-dG)}초 덜</b> 걸렸어요. 손잡이를 밀며 더 빨리 올라가서예요.`);
+  else if (a.arrived !== b.arrived) ins.push(`이벤트가 끝나기 전까지 모인 인원은 A <b>${a.arrived}명</b>, B <b>${b.arrived}명</b>이에요.${b.arrived < a.arrived ? ' B는 손잡이를 기다리느라 계단을 건너는 데 시간이 더 들었어요.' : ''}`);
+  if (Math.abs(a.peakQueue - b.peakQueue) >= 3) ins.push(b.peakQueue > a.peakQueue ? `계단 앞 대기 줄은 B가 더 길었어요 (최대 A ${a.peakQueue}명, B ${b.peakQueue}명). 손잡이 수가 모자라면 줄이 길어져요. 설정에서 레일당 손잡이 수를 늘려 보세요.` : `계단 앞 대기 줄은 B가 더 짧았어요 (최대 A ${a.peakQueue}명, B ${b.peakQueue}명).`);
+  const all = [...a.moments.map(x => ({ ...x, sc: 'A' })), ...b.moments.map(x => ({ ...x, sc: 'B' }))];
+  if (all.length) {
+    const gather = all.filter(x => x.phase === 'gather').length, crowd = all.filter(x => x.crowd || x.onStair >= 6).length, down = all.filter(x => x.dir === 'down').length;
+    ins.push(`위험한 순간 ${all.length}건 중 <b>${gather}건이 모이는 중</b>에 일어났고, ${crowd}건은 앞사람과 너무 가깝거나 계단 위에 6명 이상 있을 때, ${down}건은 내려가는 중이었어요.`);
+    const am = a.moments; if (am.length) { const none = am.filter(x => x.sup === 'none').length, wall = am.filter(x => x.sup === 'wall').length;
+      ins.push(`A에서 휘청인 아이 ${am.length}명 중 <b>${none}명은 아무것도 잡지 않았고</b> ${wall}명은 벽 난간을 잡느라 몸이 틀어져 있었어요.`); }
+    const cnt = {}; for (const x of all) if (x.step) cnt[x.step] = (cnt[x.step] || 0) + 1; const top = Object.entries(cnt).sort((p, q) => q[1] - p[1])[0];
+    if (top && top[1] > 1) ins.push(`가장 많이 휘청인 곳은 <b>${top[0]}</b>이에요 (${top[1]}건).`);
+  }
+  if (a.stopT > 0.5 || b.stopT > 0.5) ins.push(`넘어짐 때문에 계단이 멈춘 시간: A <b>${Math.round(a.stopT)}초</b>, B <b>${Math.round(b.stopT)}초</b>. 그동안 계단 위 아이들이 모두 서서 기다렸어요.`);
+  // 비교표
+  const row = (l, va, vb, better) => { const w = better == null || va === vb ? '' : (better === 'low' ? (vb < va ? 'b' : 'a') : (vb > va ? 'b' : 'a'));
+    return `<tr><td>${l}</td><td class="${w === 'a' ? 'win' : ''}">${typeof va === 'number' ? f1(va) : va}</td><td class="${w === 'b' ? 'win' : ''}">${typeof vb === 'number' ? f1(vb) : vb}</td></tr>`; };
+  const tbl = `<table class="eit"><tr><th></th><th><i class="sw a"></i>A 일반 계단</th><th><i class="sw b"></i>B 손잡이 레일</th></tr>
+    ${row('위험한 순간 (휘청임 + 넘어짐)', ra, rb, 'low')}${row('넘어짐', a.falls, b.falls, 'low')}${row('계단이 멈춘 시간 (초)', a.stopT, b.stopT, 'low')}
+    ${row('모이는 데 걸린 시간', sec(a.gatherTime), sec(b.gatherTime))}${row('모인 인원', `${a.arrived}/${a.joined}명`, `${b.arrived}/${b.joined}명`)}
+    ${row('계단 위 최대 인원', a.peakOnStair, b.peakOnStair)}${row('최대 대기 줄 (명)', a.peakQueue, b.peakQueue, 'low')}${row('계단이 붐빈 시간 (6명 이상, 초)', a.crowdT, b.crowdT, 'low')}
+    ${row('아무것도 안 잡고 계단에 있던 시간 (명·초)', a.unsupT, b.unsupT, 'low')}</table>`;
+  // 위험했던 순간 타임라인 (이벤트 시작부터, 점 = 휘청임, 빨간 점 = 넘어짐)
+  const D = Math.max(a.dur, b.dur, 1), line = (e, k) => `<div class="eitl"><span>${k}</span><div>${e.gatherTime != null ? `<em style="left:${e.gatherTime / D * 100}%" title="모두 모임"></em>` : ''}${e.moments.map(x =>
+    `<i class="${x.fall ? 'f' : ''}" style="left:${x.t / D * 100}%" title="${Math.round(x.t)}초 · ${x.name} ${x.kind} · ${x.step} · ${x.dir === 'down' ? '내려가는 중' : '올라가는 중'} · ${SUP[x.sup] || ''}${x.crowd ? ' · 앞사람과 가까움' : ''}"></i>`).join('')}</div></div>`;
+  const list = all.sort((p, q) => p.t - q.t).slice(0, 6).map(x => `<li><b>${Math.round(x.t)}초 · ${x.sc}</b> ${x.name} ${x.kind} — ${x.step}, ${x.dir === 'down' ? '내려가는 중' : '올라가는 중'}, ${SUP[x.sup] || ''}${x.crowd ? ', 앞사람과 가까움' : ''}${x.pass ? ', 반대 방향 아이와 스침' : ''} (계단 위 ${x.onStair}명)</li>`).join('');
+  // ── 첫 화면: 한눈에 보는 요약 (색으로 결과를 바로 알 수 있게) ──
+  const tone = e => e.falls ? 'bad' : risk(e) ? 'warn' : 'good';
+  const verdict = !ra && !rb ? ['same', '✓', '두 계단 모두 위험한 순간이 없었어요']
+    : rb < ra ? ['good', '↓', `손잡이 레일(B)이 위험한 순간을 ${pctLess}% 줄였어요`]
+    : rb > ra ? ['bad', '!', '이번에는 B에서 위험한 순간이 더 많았어요'] : ['same', '=', `A와 B 모두 위험한 순간이 ${ra}건이었어요`];
+  const dots = e => e.moments.length ? e.moments.map(x => `<i class="${x.fall ? 'f' : ''}" title="${Math.round(x.t)}초 · ${x.name} ${x.kind}"></i>`).join('') : '<span>없음</span>';
+  const card = (e, k, nm) => `<div class="eicard ${k.toLowerCase()} ${tone(e)}"><div class="eick"><i class="sw ${k.toLowerCase()}"></i>${k} · ${nm}</div>
+    <div class="eibig">${risk(e)}<small>건</small></div><div class="eilbl">위험한 순간${e.falls ? ` · 넘어짐 <b>${e.falls}</b>` : ''}</div><div class="eidots">${dots(e)}</div></div>`;
+  const bar = (l, va, vb, unit, low = true) => { const mx = Math.max(va || 0, vb || 0, 1e-9), wa = (va || 0) / mx * 100, wb = (vb || 0) / mx * 100, win = va === vb ? '' : (low ? (vb < va ? 'b' : 'a') : (vb > va ? 'b' : 'a'));
+    const v = x => x == null ? '중단' : Math.round(x) + unit;
+    return `<div class="eibar"><div class="eibl">${l}</div><div class="eibr a${win === 'a' ? ' win' : ''}"><span style="width:${wa}%"></span><b>${v(va)}</b></div><div class="eibr b${win === 'b' ? ' win' : ''}"><span style="width:${wb}%"></span><b>${v(vb)}</b></div></div>`; };
+  const hero = `<div class="eihero">
+    <div class="eiverdict ${verdict[0]}"><span>${verdict[1]}</span><div><b>${verdict[2]}</b><small>${a.name} · 같은 아이들이 A와 B에서 동시에 모였어요</small></div></div>
+    <div class="eicards">${card(a, 'A', '일반 계단')}${card(b, 'B', '손잡이 레일')}</div>
+    <div class="eibars">${bar('위험한 순간', ra, rb, '건')}${bar('모이는 데 걸린 시간', a.gatherTime, b.gatherTime, '초')}${bar('계단이 붐빈 시간', a.crowdT, b.crowdT, '초')}${bar('계단 앞 최대 대기 줄', a.peakQueue, b.peakQueue, '명')}</div>
+    <div class="eilg0"><span><i class="g"></i>안전 (0건)</span><span><i class="w"></i>휘청임</span><span><i class="r"></i>넘어짐</span><span class="win">더 나은 쪽</span></div>
+    <div class="eimore">아래로 내리면 자세한 분석 <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>`;
+  $('eiTitle').textContent = `${a.name} · 이벤트 분석`;
+  $('eiText').innerHTML = `${hero}<p class="eisub">모두가 한 곳으로 모일 때 계단이 가장 붐벼요. 같은 아이들이 A와 B에서 같은 이벤트를 치른 결과예요.</p>
+    <h4>인사이트</h4><ul class="eiins">${ins.map(x => `<li>${x}</li>`).join('')}</ul>
+    <h4>위험했던 순간</h4>${line(a, 'A')}${line(b, 'B')}<div class="eilg"><span><i></i>휘청임</span><span><i class="f"></i>넘어짐</span><span><em></em>모두 모임</span><span>0초 → ${Math.round(D)}초</span></div>
+    ${list ? `<ul class="eimo">${list}</ul>` : '<p class="note">기록된 위험한 순간이 없어요.</p>'}
+    <h4>전체 수치</h4>${tbl}`;
+  openInsight();
+}
+// 팝업은 갑자기 뜨지 않게: 배경이 먼저 흐려지고, 카드가 살짝 떠오르며 나타남 (닫을 때도 서서히)
+let eiTimer = 0;
+function openInsight() {
+  const el = $('eventInsight'), bk = $('eiBack'); clearTimeout(eiTimer);
+  el.hidden = false; bk.hidden = false; el.scrollTop = 0; void el.offsetWidth;
+  bk.classList.add('on'); el.classList.add('on'); $('eiClose').focus({ preventScroll: true });
+}
+function closeInsight() {
+  const el = $('eventInsight'), bk = $('eiBack'); if (el.hidden) return;
+  el.classList.remove('on'); bk.classList.remove('on'); clearTimeout(eiTimer);
+  eiTimer = setTimeout(() => { el.hidden = true; bk.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420);
+}
+$('eiClose').addEventListener('click', closeInsight);
+$('eiBack').addEventListener('click', closeInsight);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('eventInsight').hidden) closeInsight(); });
 
 /* ---------------- 선택·툴팁·카메라 조작 */
 const cv = view.cv; let drag = null;
@@ -181,6 +269,7 @@ function paintStats() {
   $('cKids').textContent = stats.total + '명'; $('cTeach').textContent = stats.teachers + '명';
   if (replay) paintReplay();
   paintBanner(); paintEvents(); paintEvLog();
+  checkEventInsight();
 }
 
 // 계단 정지 알림: 누가 넘어졌고 선생님이 어디쯤 오고 있는지

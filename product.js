@@ -12,7 +12,7 @@ export const PRODUCT_DEFAULTS = {
   handles: 5,          // 레일 하나당 손잡이 개수 (1~8)
   callSpeed: 0.8,      // 호출 시 손잡이가 접힌 채로 레일을 따라 움직이는 속도, m/s
   grabTime: 1.0,       // 손잡이를 펴고 잡는 데 걸리는 시간, 초
-  speedUp: 1.15,       // 손잡이를 밀며 오를 때 계단 속도 배율 (일반 계단 대비, 약간 빨라짐)
+  speedUp: 1.15,       // 손잡이를 밀며 오를 때 계단 속도 배율
   speedDown: 1.0       // 손잡이를 밀며 내려갈 때 계단 속도 배율
 };
 // 이용 규칙: 레일이 있는 쪽 레인을 쓰는 아이는 반드시 손잡이를 잡고 이동한다.
@@ -28,7 +28,8 @@ export const RAIL_SIDES = {
   inner: '한 줄 · 안쪽 (하행 레인 옆)'
 };
 
-export const HANDLE = { height: 0.7, reach: 0.36, lead: 0.32, gap: 0.45, park: 0.42, parkLen: 1.7, endExt: 0.28, retOff: 0.09, retDrop: 0.13 };
+// park = 대기 손잡이 사이 간격: 접히면 거의 동그라미(지도에서 지름 약 0.27m)가 되므로 그보다 좁게 두어 서로 딱 붙어 보이게 함 (펼친 길이 reach 400mm)
+export const HANDLE = { height: 0.7, reach: 0.40, lead: 0.32, gap: 0.45, park: 0.21, parkLen: 1.47, endExt: 0.28, retOff: 0.09, retDrop: 0.13 };
 
 // 레일과 손잡이 초기 상태를 만듭니다.
 export function buildRails(stair, spec) {
@@ -63,10 +64,13 @@ export function restack(r, stair) {
       .sort((a, b) => end === 'bottom' ? b.s - a.s : a.s - b.s);
     let edge = end === 'bottom' ? -HANDLE.endExt : stair.run + HANDLE.endExt;
     for (const h of act) { if (end === 'bottom' && h.s < 1.2) edge = Math.min(edge, h.s - HANDLE.gap); if (end === 'top' && h.s > stair.run - 1.2) edge = Math.max(edge, h.s + HANDLE.gap); }
-    const sp = ps.length > 1 ? Math.min(HANDLE.park, HANDLE.parkLen / (ps.length - 1)) : HANDLE.park; // 많으면 간격을 좁혀 보관 구간 길이를 제한
+    const sp = parkGap(ps.length); // 많으면 간격을 좁혀 보관 구간 길이를 제한
     ps.forEach((h, k) => { h.s = end === 'bottom' ? edge - k * sp : edge + k * sp; h.slot = k; });
   }
 }
+// 대기 손잡이 간격, 그리고 손잡이 n개가 한쪽 끝에 다 모였을 때 레일이 계단 끝 밖으로 나와야 하는 길이
+export function parkGap(n) { return n > 1 ? Math.min(HANDLE.park, HANDLE.parkLen / (n - 1)) : HANDLE.park; }
+export function railExt(n) { return HANDLE.endExt + Math.max(1, n - 1) * parkGap(n) + 0.1; }
 export function endS(stair, end) { return end === 'bottom' ? -HANDLE.endExt : stair.run + HANDLE.endExt; }
 
 // 레일 높이 (계단 코 기준 700mm, 위아래 끝은 수평으로 연장)

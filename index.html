@@ -163,6 +163,61 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid 
 .guide{bottom:62px;width:min(500px,calc(100% - var(--il) - var(--ir) - 24px));background:var(--solid);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(30,20,50,.22);z-index:5}
 .guide[hidden]{display:none}
 .guide h3{margin:8px 0 4px;font-size:17px}.guide p{margin:0 0 12px;font-size:13.5px;color:var(--mute)}.guide p b{color:var(--ink)}
+.event-insight{position:absolute;left:50%;top:50%;z-index:20;width:min(520px,calc(100% - 48px));transform:translate(-50%,-50%);border-radius:20px;padding:18px 20px;background:light-dark(rgba(255,255,255,.94),rgba(36,34,43,.94));border:1px solid var(--glassB);box-shadow:0 18px 60px rgba(20,18,30,.28),var(--hi);pointer-events:auto}
+.event-insight{max-height:calc(100% - 48px);overflow:auto;width:min(620px,calc(100% - 48px))}
+.event-insight h4{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--ink)}
+.event-insight .eisub{margin:0 0 4px}
+.eiins,.eimo{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;line-height:1.55;color:var(--mute)}.eimo{font-size:12.5px;margin-top:8px}
+.eitl{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:8px;margin:6px 0;font-size:12px;font-weight:700}
+.eitl div{position:relative;height:14px;border-radius:7px;background:var(--track)}
+.eitl i,.eilg i{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#f0a020;border:1.5px solid #fff}
+.eitl i.f,.eilg i.f{background:var(--red)}
+.eitl em,.eilg em{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--ink);opacity:.5}
+.eilg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);padding-left:26px}.eilg span{position:relative;padding-left:14px}
+.eilg i,.eilg em{left:5px}.eilg em{top:1px;bottom:1px}
+.eit{width:100%;border-collapse:collapse;font-size:12.5px}.eit th,.eit td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.eit th:first-child,.eit td:first-child{text-align:left;color:var(--mute)}.eit th{font-weight:500;white-space:nowrap}.eit .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.eit td.win{color:var(--grn);font-weight:700}
+.lnk{border:0;background:none;padding:0;color:var(--vi,#6a58b8);text-decoration:underline;cursor:pointer;font-size:12px}
+.event-insight[hidden],.ei-back[hidden]{display:none}
+/* 이벤트 분석 팝업: 부드럽게 나타나기 */
+.ei-back{position:absolute;inset:0;z-index:19;background:rgba(24,20,36,.16);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .45s ease}
+.ei-back.on{opacity:1}
+.event-insight{opacity:0;transform:translate(-50%,calc(-50% + 22px)) scale(.97);transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.event-insight.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@keyframes eiUp{from{opacity:0;transform:translateY(10px)}}
+.event-insight.on .eihero>*{animation:eiUp .5s cubic-bezier(.2,.8,.2,1) both}
+.event-insight.on .eihero>:nth-child(2){animation-delay:.12s}.event-insight.on .eihero>:nth-child(3){animation-delay:.22s}.event-insight.on .eihero>:nth-child(n+4){animation-delay:.32s}
+@keyframes eiGrow{from{width:0}}
+.event-insight.on .eibr span{animation:eiGrow .8s cubic-bezier(.2,.8,.2,1) .35s both}
+@media(prefers-reduced-motion:reduce){.event-insight,.ei-back{transition:none}.event-insight.on .eihero>*,.event-insight.on .eibr span{animation:none}}
+/* 첫 화면 요약 */
+.eihero{display:grid;gap:12px;margin:2px 0 14px}
+.eiverdict{display:flex;gap:12px;align-items:center;border-radius:14px;padding:12px 14px}
+.eiverdict>span{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff}
+.eiverdict b{display:block;font-size:16px;line-height:1.35;color:var(--ink)}.eiverdict small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.eiverdict.good{background:light-dark(rgba(35,132,90,.1),rgba(111,211,162,.12))}.eiverdict.good>span{background:var(--grn)}
+.eiverdict.bad{background:light-dark(rgba(210,63,47,.09),rgba(255,123,107,.12))}.eiverdict.bad>span{background:var(--red)}
+.eiverdict.same{background:var(--soft)}.eiverdict.same>span{background:var(--mute)}
+.eicards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.eicard{border-radius:14px;padding:12px 14px;background:var(--soft);border-top:4px solid var(--grn)}
+.eicard.warn{border-top-color:#f0a020}.eicard.bad{border-top-color:var(--red)}
+.eick{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px}.eick .sw{display:inline-block;width:9px;height:9px;border-radius:3px}
+.eibig{font-size:38px;font-weight:700;line-height:1.1;margin-top:4px;color:var(--grn);font-variant-numeric:tabular-nums}.eibig small{font-size:15px;margin-left:2px;font-weight:500}
+.eicard.warn .eibig{color:#e08a00}.eicard.bad .eibig{color:var(--red)}
+.eilbl{font-size:12.5px;color:var(--mute)}.eilbl b{color:var(--red)}
+.eidots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;min-height:12px}.eidots i{width:11px;height:11px;border-radius:50%;background:#f0a020}.eidots i.f{background:var(--red)}.eidots span{font-size:12px;color:var(--grn)}
+.eibars{display:grid;gap:9px}
+.eibar{display:grid;grid-template-columns:120px 1fr;column-gap:10px;row-gap:3px;align-items:center}.eibl{grid-row:span 2;font-size:12.5px;color:var(--mute)}
+.eibr{position:relative;height:16px;border-radius:5px;background:var(--track);display:flex;align-items:center}
+.eibr span{position:absolute;left:0;top:0;bottom:0;border-radius:5px;min-width:3px}.eibr.a span{background:var(--cA)}.eibr.b span{background:var(--cB)}
+.eibr b{position:relative;margin-left:auto;padding-right:6px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.eibr.win b{color:var(--grn)}.eibr.win b::before{content:"✓ "}
+.eilg0{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mute)}.eilg0 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.eilg0 i.g{background:var(--grn)}.eilg0 i.w{background:#f0a020}.eilg0 i.r{background:var(--red)}.eilg0 .win{color:var(--grn)}.eilg0 .win::before{content:"✓ "}
+.eimore{display:flex;justify-content:center;align-items:center;gap:4px;font-size:12px;color:var(--mute)}.eimore svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;animation:eiBob 1.6s ease-in-out infinite}
+@keyframes eiBob{50%{transform:translateY(3px)}}
+@media(max-width:600px){.eibar{grid-template-columns:1fr}.eibl{grid-row:auto}}.event-insight h3{margin:0 0 8px;font-size:18px}.event-insight p{margin:6px 0;font-size:13.5px;line-height:1.55;color:var(--mute)}.event-insight b{color:var(--ink)}.event-insight .ei-btns{display:flex;justify-content:flex-end;margin-top:12px}
 .gsteps{display:flex;gap:6px}.gsteps span{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}.gsteps span.on{background:var(--dark);color:#fff}
 .gbtns{display:flex;gap:8px;justify-content:flex-end}
 .who{top:112px;width:min(400px,calc(100% - var(--il) - var(--ir) - 24px));z-index:2;max-height:calc(100% - 160px);overflow:auto}
@@ -373,6 +428,12 @@ h1{font-weight:500;font-size:34px;letter-spacing:-.025em}
     </div>
     <div class="tip" id="tip"></div>
     <div class="mid card glass who" id="who" hidden></div>
+    <div class="ei-back" id="eiBack" hidden></div>
+    <div class="event-insight" id="eventInsight" role="dialog" aria-modal="true" aria-labelledby="eiTitle" hidden>
+      <h3 id="eiTitle">이벤트 인사이트</h3>
+      <div id="eiText"></div>
+      <div class="ei-btns"><button class="btn pri" id="eiClose">확인</button></div>
+    </div>
     <div class="mid guide" id="guide" hidden>
       <div class="gsteps"><span data-g="0">1 문제</span><span data-g="1">2 디자인</span><span data-g="2">3 비교</span></div>
       <h3 id="gTitle"></h3><p id="gText"></p>

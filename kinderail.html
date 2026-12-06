@@ -163,6 +163,61 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid 
 .guide{bottom:62px;width:min(500px,calc(100% - var(--il) - var(--ir) - 24px));background:var(--solid);color:var(--ink);border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(30,20,50,.22);z-index:5}
 .guide[hidden]{display:none}
 .guide h3{margin:8px 0 4px;font-size:17px}.guide p{margin:0 0 12px;font-size:13.5px;color:var(--mute)}.guide p b{color:var(--ink)}
+.event-insight{position:absolute;left:50%;top:50%;z-index:20;width:min(520px,calc(100% - 48px));transform:translate(-50%,-50%);border-radius:20px;padding:18px 20px;background:light-dark(rgba(255,255,255,.94),rgba(36,34,43,.94));border:1px solid var(--glassB);box-shadow:0 18px 60px rgba(20,18,30,.28),var(--hi);pointer-events:auto}
+.event-insight{max-height:calc(100% - 48px);overflow:auto;width:min(620px,calc(100% - 48px))}
+.event-insight h4{margin:14px 0 6px;font-size:13px;font-weight:700;color:var(--ink)}
+.event-insight .eisub{margin:0 0 4px}
+.eiins,.eimo{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;line-height:1.55;color:var(--mute)}.eimo{font-size:12.5px;margin-top:8px}
+.eitl{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:8px;margin:6px 0;font-size:12px;font-weight:700}
+.eitl div{position:relative;height:14px;border-radius:7px;background:var(--track)}
+.eitl i,.eilg i{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#f0a020;border:1.5px solid #fff}
+.eitl i.f,.eilg i.f{background:var(--red)}
+.eitl em,.eilg em{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--ink);opacity:.5}
+.eilg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);padding-left:26px}.eilg span{position:relative;padding-left:14px}
+.eilg i,.eilg em{left:5px}.eilg em{top:1px;bottom:1px}
+.eit{width:100%;border-collapse:collapse;font-size:12.5px}.eit th,.eit td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.eit th:first-child,.eit td:first-child{text-align:left;color:var(--mute)}.eit th{font-weight:500;white-space:nowrap}.eit .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.eit td.win{color:var(--grn);font-weight:700}
+.lnk{border:0;background:none;padding:0;color:var(--vi,#6a58b8);text-decoration:underline;cursor:pointer;font-size:12px}
+.event-insight[hidden],.ei-back[hidden]{display:none}
+/* 이벤트 분석 팝업: 부드럽게 나타나기 */
+.ei-back{position:absolute;inset:0;z-index:19;background:rgba(24,20,36,.16);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .45s ease}
+.ei-back.on{opacity:1}
+.event-insight{opacity:0;transform:translate(-50%,calc(-50% + 22px)) scale(.97);transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.event-insight.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@keyframes eiUp{from{opacity:0;transform:translateY(10px)}}
+.event-insight.on .eihero>*{animation:eiUp .5s cubic-bezier(.2,.8,.2,1) both}
+.event-insight.on .eihero>:nth-child(2){animation-delay:.12s}.event-insight.on .eihero>:nth-child(3){animation-delay:.22s}.event-insight.on .eihero>:nth-child(n+4){animation-delay:.32s}
+@keyframes eiGrow{from{width:0}}
+.event-insight.on .eibr span{animation:eiGrow .8s cubic-bezier(.2,.8,.2,1) .35s both}
+@media(prefers-reduced-motion:reduce){.event-insight,.ei-back{transition:none}.event-insight.on .eihero>*,.event-insight.on .eibr span{animation:none}}
+/* 첫 화면 요약 */
+.eihero{display:grid;gap:12px;margin:2px 0 14px}
+.eiverdict{display:flex;gap:12px;align-items:center;border-radius:14px;padding:12px 14px}
+.eiverdict>span{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff}
+.eiverdict b{display:block;font-size:16px;line-height:1.35;color:var(--ink)}.eiverdict small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.eiverdict.good{background:light-dark(rgba(35,132,90,.1),rgba(111,211,162,.12))}.eiverdict.good>span{background:var(--grn)}
+.eiverdict.bad{background:light-dark(rgba(210,63,47,.09),rgba(255,123,107,.12))}.eiverdict.bad>span{background:var(--red)}
+.eiverdict.same{background:var(--soft)}.eiverdict.same>span{background:var(--mute)}
+.eicards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.eicard{border-radius:14px;padding:12px 14px;background:var(--soft);border-top:4px solid var(--grn)}
+.eicard.warn{border-top-color:#f0a020}.eicard.bad{border-top-color:var(--red)}
+.eick{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px}.eick .sw{display:inline-block;width:9px;height:9px;border-radius:3px}
+.eibig{font-size:38px;font-weight:700;line-height:1.1;margin-top:4px;color:var(--grn);font-variant-numeric:tabular-nums}.eibig small{font-size:15px;margin-left:2px;font-weight:500}
+.eicard.warn .eibig{color:#e08a00}.eicard.bad .eibig{color:var(--red)}
+.eilbl{font-size:12.5px;color:var(--mute)}.eilbl b{color:var(--red)}
+.eidots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;min-height:12px}.eidots i{width:11px;height:11px;border-radius:50%;background:#f0a020}.eidots i.f{background:var(--red)}.eidots span{font-size:12px;color:var(--grn)}
+.eibars{display:grid;gap:9px}
+.eibar{display:grid;grid-template-columns:120px 1fr;column-gap:10px;row-gap:3px;align-items:center}.eibl{grid-row:span 2;font-size:12.5px;color:var(--mute)}
+.eibr{position:relative;height:16px;border-radius:5px;background:var(--track);display:flex;align-items:center}
+.eibr span{position:absolute;left:0;top:0;bottom:0;border-radius:5px;min-width:3px}.eibr.a span{background:var(--cA)}.eibr.b span{background:var(--cB)}
+.eibr b{position:relative;margin-left:auto;padding-right:6px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.eibr.win b{color:var(--grn)}.eibr.win b::before{content:"✓ "}
+.eilg0{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mute)}.eilg0 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.eilg0 i.g{background:var(--grn)}.eilg0 i.w{background:#f0a020}.eilg0 i.r{background:var(--red)}.eilg0 .win{color:var(--grn)}.eilg0 .win::before{content:"✓ "}
+.eimore{display:flex;justify-content:center;align-items:center;gap:4px;font-size:12px;color:var(--mute)}.eimore svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;animation:eiBob 1.6s ease-in-out infinite}
+@keyframes eiBob{50%{transform:translateY(3px)}}
+@media(max-width:600px){.eibar{grid-template-columns:1fr}.eibl{grid-row:auto}}.event-insight h3{margin:0 0 8px;font-size:18px}.event-insight p{margin:6px 0;font-size:13.5px;line-height:1.55;color:var(--mute)}.event-insight b{color:var(--ink)}.event-insight .ei-btns{display:flex;justify-content:flex-end;margin-top:12px}
 .gsteps{display:flex;gap:6px}.gsteps span{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}.gsteps span.on{background:var(--dark);color:#fff}
 .gbtns{display:flex;gap:8px;justify-content:flex-end}
 .who{top:112px;width:min(400px,calc(100% - var(--il) - var(--ir) - 24px));z-index:2;max-height:calc(100% - 160px);overflow:auto}
@@ -373,6 +428,12 @@ h1{font-weight:500;font-size:34px;letter-spacing:-.025em}
     </div>
     <div class="tip" id="tip"></div>
     <div class="mid card glass who" id="who" hidden></div>
+    <div class="ei-back" id="eiBack" hidden></div>
+    <div class="event-insight" id="eventInsight" role="dialog" aria-modal="true" aria-labelledby="eiTitle" hidden>
+      <h3 id="eiTitle">이벤트 인사이트</h3>
+      <div id="eiText"></div>
+      <div class="ei-btns"><button class="btn pri" id="eiClose">확인</button></div>
+    </div>
     <div class="mid guide" id="guide" hidden>
       <div class="gsteps"><span data-g="0">1 문제</span><span data-g="1">2 디자인</span><span data-g="2">3 비교</span></div>
       <h3 id="gTitle"></h3><p id="gText"></p>
@@ -548,7 +609,7 @@ const PRODUCT_DEFAULTS = {
   handles: 5,          // 레일 하나당 손잡이 개수 (1~8)
   callSpeed: 0.8,      // 호출 시 손잡이가 접힌 채로 레일을 따라 움직이는 속도, m/s
   grabTime: 1.0,       // 손잡이를 펴고 잡는 데 걸리는 시간, 초
-  speedUp: 1.15,       // 손잡이를 밀며 오를 때 계단 속도 배율 (일반 계단 대비, 약간 빨라짐)
+  speedUp: 1.15,       // 손잡이를 밀며 오를 때 계단 속도 배율
   speedDown: 1.0       // 손잡이를 밀며 내려갈 때 계단 속도 배율
 };
 // 이용 규칙: 레일이 있는 쪽 레인을 쓰는 아이는 반드시 손잡이를 잡고 이동한다.
@@ -564,7 +625,8 @@ const RAIL_SIDES = {
   inner: '한 줄 · 안쪽 (하행 레인 옆)'
 };
 
-const HANDLE = { height: 0.7, reach: 0.36, lead: 0.32, gap: 0.45, park: 0.42, parkLen: 1.7, endExt: 0.28, retOff: 0.09, retDrop: 0.13 };
+// park = 대기 손잡이 사이 간격: 접히면 거의 동그라미(지도에서 지름 약 0.27m)가 되므로 그보다 좁게 두어 서로 딱 붙어 보이게 함 (펼친 길이 reach 400mm)
+const HANDLE = { height: 0.7, reach: 0.40, lead: 0.32, gap: 0.45, park: 0.21, parkLen: 1.47, endExt: 0.28, retOff: 0.09, retDrop: 0.13 };
 
 // 레일과 손잡이 초기 상태를 만듭니다.
 function buildRails(stair, spec) {
@@ -599,10 +661,13 @@ function restack(r, stair) {
       .sort((a, b) => end === 'bottom' ? b.s - a.s : a.s - b.s);
     let edge = end === 'bottom' ? -HANDLE.endExt : stair.run + HANDLE.endExt;
     for (const h of act) { if (end === 'bottom' && h.s < 1.2) edge = Math.min(edge, h.s - HANDLE.gap); if (end === 'top' && h.s > stair.run - 1.2) edge = Math.max(edge, h.s + HANDLE.gap); }
-    const sp = ps.length > 1 ? Math.min(HANDLE.park, HANDLE.parkLen / (ps.length - 1)) : HANDLE.park; // 많으면 간격을 좁혀 보관 구간 길이를 제한
+    const sp = parkGap(ps.length); // 많으면 간격을 좁혀 보관 구간 길이를 제한
     ps.forEach((h, k) => { h.s = end === 'bottom' ? edge - k * sp : edge + k * sp; h.slot = k; });
   }
 }
+// 대기 손잡이 간격, 그리고 손잡이 n개가 한쪽 끝에 다 모였을 때 레일이 계단 끝 밖으로 나와야 하는 길이
+function parkGap(n) { return n > 1 ? Math.min(HANDLE.park, HANDLE.parkLen / (n - 1)) : HANDLE.park; }
+function railExt(n) { return HANDLE.endExt + Math.max(1, n - 1) * parkGap(n) + 0.1; }
 function endS(stair, end) { return end === 'bottom' ? -HANDLE.endExt : stair.run + HANDLE.endExt; }
 
 // 레일 높이 (계단 코 기준 700mm, 위아래 끝은 수평으로 연장)
@@ -1017,7 +1082,8 @@ class Sim {
     if (this.ev && this.ev.type === type) return this.endEvent();
     if (this.ev) this.endEvent();
     const E = EVENTS[type];
-    this.ev = { type, name: E.name, phase: 'gather', t0: this.time, hold: E.hold, holdT: E.hold, free: this.spots[type].slice(), joined: 0, arrived: 0, gatherTime: null };
+    this.ev = { type, name: E.name, phase: 'gather', t0: this.time, hold: E.hold, holdT: E.hold, free: this.spots[type].slice(), joined: 0, arrived: 0, gatherTime: null,
+      near: 0, falls: 0, peakOnStair: 0, peakQueue: 0, moments: [], fb0: this.safe.fallBlock, unsupT: 0, crowdT: 0 };
     for (const a of this.agents) if (a.kind === 'kid' && !a.leaving) this.joinEvent(a);
     for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0 && !a.resc) { this.endStepSilently(a); this.chooseNext(a); }
   }
@@ -1040,13 +1106,21 @@ class Sim {
   }
   endEvent() {
     const ev = this.ev; if (!ev) return;
-    this.evLog.push({ type: ev.type, name: ev.name, gatherTime: ev.gatherTime, joined: ev.joined, arrived: ev.arrived });
+    this.evLog.push({ type: ev.type, name: ev.name, gatherTime: ev.gatherTime, joined: ev.joined, arrived: ev.arrived,
+      near: ev.near, falls: ev.falls, peakOnStair: ev.peakOnStair, peakQueue: ev.peakQueue, dur: this.time - ev.t0,
+      stopT: this.safe.fallBlock - ev.fb0, unsupT: ev.unsupT, crowdT: ev.crowdT, moments: ev.moments.slice() });
     this.ev = null;
     for (const a of this.agents) { a.evJoined = false; a.pendingEvent = false; if (a.cur && a.cur.k === 'act' && a.cur.act === 'event') { a.cur.t = 0; a.delay = this.rand(0, 2); } }
     for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0 && !a.resc) { this.endStepSilently(a); this.chooseNext(a); }
   }
   eventTick(dt) {
     const ev = this.ev; if (!ev) return;
+    const onStair = this.onStair.filter(a => a.kind === 'kid').length;
+    const queue = this.agents.filter(a => a.kind === 'kid' && (a.state === 'waiting' || a.state === 'grabbing')).length;
+    ev.peakOnStair = Math.max(ev.peakOnStair, onStair);
+    ev.peakQueue = Math.max(ev.peakQueue, queue);
+    ev.unsupT += this.onStair.filter(a => a.kind === 'kid' && a.sup === 'none').length * dt;   // 아무것도 안 잡고 계단에 있던 아이 × 시간 (명·초)
+    if (onStair >= 6) ev.crowdT += dt;                                                          // 계단 위 아이 6명 이상 = 붐빔
     if (ev.phase === 'gather') { if ((ev.joined > 0 && ev.arrived >= ev.joined) || this.time - ev.t0 > 180) { ev.phase = 'hold'; ev.gatherTime = this.time - ev.t0; } }
     else { ev.holdT -= dt; if (ev.holdT <= 0) this.endEvent(); }
   }
@@ -1178,10 +1252,19 @@ class Sim {
     const S = this.world.stair, k = a.stepK;
     const p = SAFETY.base * SAFETY.support[a.sup] * SAFETY.age[a.age] * (a.dir === 'down' ? SAFETY.down : 1) * (lg < 0.75 ? SAFETY.crowd : 1) * (a.avoiding ? SAFETY.pass : 1) * (isEdgeStep(S, k) ? SAFETY.edge : 1) * extra;
     const sf = this.safe; sf.riskSum[k] = (sf.riskSum[k] || 0) + p; sf.expTotal += p; sf.expFall += p * (1 - SAFETY.recover[a.sup]); if (extra === 1) sf.riskN[k] = (sf.riskN[k] || 0) + 1;   // 예상 위험(확률 합) — 히트맵과 순위에 씀
-    if (this.srng() < p) this.stumble(a, this.srng() > SAFETY.recover[a.sup]);
+    a._lg = lg; if (this.srng() < p) this.stumble(a, this.srng() > SAFETY.recover[a.sup]);
   }
   stumble(a, fall) {
     const k = a.stepK, sf = this.safe;
+    if (this.ev && !this._forced) {
+      if (fall) this.ev.falls++;
+      else this.ev.near++;
+      if (this.ev.moments.length < 40) this.ev.moments.push({   // 위험했던 순간: 언제·어디서·어떤 상황이었는지
+        t: this.time - this.ev.t0, fall: !!fall, kind: fall ? '넘어짐' : '휘청임', phase: this.ev.phase,
+        name: a.name, step: k != null ? stepName(this.world.stair, k) : '', dir: a.dir, sup: a.sup, crowd: a._lg != null && a._lg < 0.75, pass: !!a.avoiding,
+        onStair: this.onStair.filter(b => b.kind === 'kid').length
+      });
+    }
     if (fall) { a.fall = SAFETY.fallTime; a.wob = 0; sf.falls++; sf.fallSteps[k] = (sf.fallSteps[k] || 0) + 1; if (a.kind === 'kid' && a.mode === 'stair' && !a.resc) this.startRescue(a); }
     else { a.wob = SAFETY.wobbleTime; sf.near++; sf.nearSteps[k] = (sf.nearSteps[k] || 0) + 1; }
     a.tripStumble = true; a.stumbles = (a.stumbles || 0) + 1;
@@ -1192,7 +1275,7 @@ class Sim {
     const S = this.world.stair, c = this.onStair.filter(a => a.kind === 'kid' && !a.resc && !a.wob && !a.fall && a.s > 0.8 && a.s < S.run - 0.8);
     if (!c.length) return null;
     c.sort((p, q) => (q.dir === 'down') - (p.dir === 'down') || Math.abs(p.s - S.run / 2) - Math.abs(q.s - S.run / 2));
-    const a = c[0]; this.stumble(a, a.sup !== 'handle'); return a;
+    const a = c[0]; this._forced = true; this.stumble(a, a.sup !== 'handle'); this._forced = false; return a;   // 재현은 이벤트 기록에서 뺌
   }
   exitStair(a) {
     const S = this.world.stair;
@@ -1211,8 +1294,44 @@ class Sim {
     a.lane = null; a.dir = null; a.ghost = 1.2; a.wantHandle = false; a.sup = null; a.twist = 0; a.wob = 0; a.fall = 0;
     this.endStep(a);
   }
+  // 계단 지키기: 아이가 한 명이라도 계단을 쓰는 동안(줄 서기 포함) 선생님 한 명이 계단을 바라보며 서 있음
+  //  1층: 출입구 앞 네모난 가구(신발장) 옆, 내려오는 아이들이 바라보는 쪽에서 계단을 마주 봄
+  //  2층: 계단 맨 끝 참 끝쪽, 올라오는 아이들을 바로 앞에서 마주 봄
+  //  선생님이 있는 층의 자리로 가므로 지키러 가느라 계단을 오르내리지 않음. 계단이 4초 동안 비면 원래 하던 일로 돌아감
+  watchSpots() {
+    if (this._watch) return this._watch;
+    const S = this.world.stair, fix = (f, x, z) => { const n = this.nav[f]; return n.isB(x, z) ? n.center(n.nearFree(x, z)) : { x, z }; };
+    const b = fix(0, 0.9, 5.95), t = fix(1, CONFIG.platX2 - 0.5, Math.min(S.upZ, S.zOut - 0.4));
+    return (this._watch = [{ f: 0, ...b, hd: Math.PI / 2, where: '1층 계단 앞' }, { f: 1, ...t, hd: -Math.PI / 2, where: '2층 계단 끝' }]);
+  }
+  maintainStairWatch(dt) {
+    const busy = this.onStair.some(a => a.kind === 'kid') || this.qUp.list.some(a => a.kind === 'kid') || this.qDown.list.some(a => a.kind === 'kid');
+    this.watchIdle = busy ? 0 : (this.watchIdle || 0) + dt;
+    const ts = this.agents.filter(a => a.kind === 'teacher');
+    let watcher = ts.find(a => a.stairWatch && !a.leaving && !a.resc);
+    for (const t of ts) if (t.stairWatch && (t !== watcher)) { t.stairWatch = false; if (t.cur && t.cur.k === 'watch') { this.endStepSilently(t); this.chooseNext(t); } }
+    if (!busy) {
+      if (watcher && this.watchIdle > 4) { watcher.stairWatch = false; if (watcher.cur && watcher.cur.k === 'watch') { this.endStepSilently(watcher); this.chooseNext(watcher); } }
+      return;
+    }
+    const spots = this.watchSpots();
+    if (!watcher) {
+      const ok = a => !a.leaving && !a.resc && a.mode === 'floor' && !(a.cur && (a.cur.k === 'enter' || a.cur.k === 'exit'));
+      const cost = a => { const sp = spots[a.f]; return Math.hypot(a.x - sp.x, a.z - sp.z) + (TEACHER_ROLE[a.role % 5].stair ? -100 : 0) + (this.ev && a.role === 0 ? 50 : 0); };
+      watcher = ts.filter(ok).sort((p, q) => cost(p) - cost(q))[0];
+      if (!watcher) return;
+      watcher.stairWatch = true; this.cancelStep(watcher); watcher.plan = [];
+    }
+    if (watcher.mode !== 'floor') return;
+    if (!watcher.cur || watcher.cur.k !== 'watch') {
+      const sp = spots[watcher.f]; this.endStepSilently(watcher);
+      watcher.cur = { k: 'watch', tx: sp.x, tz: sp.z, hd: sp.hd, where: sp.where }; watcher.doing = '계단 지켜보기 · ' + sp.where;
+      this.setPath(watcher, sp.x, sp.z); watcher.state = 'walking';
+    }
+  }
   stairTick(dt) {
     const S = this.world.stair, P = this.P, gap = CONFIG.gapMin;
+    this.maintainStairWatch(dt);
     if (S.nL === 1) {
       if (!this.onStair.length) { this.flow.dir = null; this.flow.yieldTo = null; }
       else if (!this.flow.yieldTo) { const opp = this.flow.dir === 'up' ? this.qDown : this.qUp, h = opp.list[0]; if (h && h.cur && h.cur.ph === 'queue' && this.time - h.cur.qJoin > 8 && this.time - this.flow.start > 10) this.flow.yieldTo = this.flow.dir === 'up' ? 'down' : 'up'; }
@@ -1275,8 +1394,8 @@ class Sim {
   dispatch(r, t) {
     const S = this.world.stair, k = r.kid;
     if (t.resc && t.resc !== r) { t.resc = null; }
-    if (t.mode === 'stair') { t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come'; r.top = t.s > k.s; t.cur = { k: 'rescue', r }; t.lane = k.lane; return; }
-    this.cancelStep(t); t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come';
+    if (t.mode === 'stair') { t.stairWatch = false; t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come'; r.top = t.s > k.s; t.cur = { k: 'rescue', r }; t.lane = k.lane; return; }
+    t.stairWatch = false; this.cancelStep(t); t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come';
     const top = t.f === 1; r.top = top;
     const tz = Math.min(S.zOut - 0.15, Math.max(S.zIn + 0.15, k.z));
     t.cur = { k: 'rescue', r, tx: top ? S.xTop + 0.35 : S.x0 - 0.35, tz };
@@ -1400,6 +1519,10 @@ class Sim {
       case 'stair': this.stairStep(a, st, dt); break;
       case 'rescue': this.rescueWalk(a, st, dt); break;
       case 'slide': this.slideStep(a, st, dt); break;
+      case 'watch': {   // 계단 지키기 자리로 가서 계단을 마주 보고 서 있음 (끝내는 건 maintainStairWatch)
+        if (this.walk(a, dt, 1.1)) { this.face(a, st.hd, dt); a.state = 'supervising'; } else a.state = 'walking';
+        break;
+      }
     }
   }
   stairStep(a, st, dt) {
@@ -1588,7 +1711,8 @@ class Sim {
     return { ...c, safety, time: this.time, avgWait: mean(m.waits), avgStairTime: mean(m.stairTimes), throughputMin: win > 5 ? recent * 60 / win : null,
       passes: m.passes.length, upTotal: m.up, downTotal: m.down, encounters: m.encounters, density: n / area,
       handleUses: m.handleUses, calls: m.calls, gaveUp: m.gaveUp, handleWaitAvg: mean(m.handleWaits), zones, entries: m.entries,
-      ev: this.ev ? { name: this.ev.name, type: this.ev.type, phase: this.ev.phase, joined: this.ev.joined, arrived: this.ev.arrived, elapsed: this.time - this.ev.t0, holdT: this.ev.holdT, hold: this.ev.hold, gatherTime: this.ev.gatherTime } : null };
+      ev: this.ev ? { name: this.ev.name, type: this.ev.type, phase: this.ev.phase, joined: this.ev.joined, arrived: this.ev.arrived, elapsed: this.time - this.ev.t0, holdT: this.ev.holdT, hold: this.ev.hold, gatherTime: this.ev.gatherTime,
+        near: this.ev.near, falls: this.ev.falls, peakOnStair: this.ev.peakOnStair, peakQueue: this.ev.peakQueue } : null };
   }
   summary() {
     const m = this.met, mean = v => v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, T = this.time;
@@ -1645,6 +1769,9 @@ function runSweep(params, seconds, variants, onProgress) {
 // Kinderail — 2D 아이소메트릭 뷰어 (Canvas). 시뮬레이션 상태(sim)를 읽어서 그리기만 합니다.
 
 const HW = 32, HH = 16, TZ = 30;
+// 색 섞기 (#rrggbb 두 개를 t만큼): 넘어진 아이를 붉게 칠할 때 씀
+const hexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mixHex = (a, b, t) => { if (t <= 0) return a; const p = hexRGB(a), q = hexRGB(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * Math.min(1, t))).join(',')})`; };
 const iso = (x, z, y = 0) => [(x - z) * HW, (x + z) * HH - y * TZ];
 const BX0 = -420, BY0 = -215, BW = 960, BH = 690, SS = 2.2;
 const COL = {
@@ -1843,7 +1970,7 @@ class View {
     line3(c, pts, '#9a92ab', 1.6);
   }
   drawRail(c, r) {
-    const S = this.sim.world.stair, ext = HANDLE.endExt + 2 * HANDLE.park + 0.1, pts = [];
+    const S = this.sim.world.stair, ext = railExt(r.handles.length), pts = [];
     for (let s = -ext; s <= S.run + ext + 1e-6; s += 0.15) pts.push([S.x0 + s, r.z, railY(S, s)]);
     for (let s = -ext + 0.05; s <= S.run + ext; s += 0.9) { const fy = s < 0 ? 0 : s > S.run ? S.N * S.r : S.height(s + 0.01); line3(c, [[S.x0 + s, r.z, fy], [S.x0 + s, r.z, railY(S, s)]], '#bdb6ca', 1.1); }
     const rz = r.z - r.inward * HANDLE.retOff, ret = pts.map(p => [p[0], rz, p[2] - HANDLE.retDrop]);
@@ -1852,18 +1979,21 @@ class View {
     for (const end of [-ext, S.run + ext]) { const [x, y] = iso(S.x0 + end, r.z, railY(S, end)); c.fillStyle = '#f2c418'; c.strokeStyle = '#b88f00'; c.lineWidth = 0.8; rr(c, x - 4, y - 3, 8, 6, 2); c.fill(); c.stroke(); }
     // 호출 버튼 (레일 양 끝)
     for (const end of ['bottom', 'top']) { const s = end === 'bottom' ? -ext - 0.15 : S.run + ext + 0.15, fy = end === 'bottom' ? 0 : S.N * S.r, [x, y] = iso(S.x0 + s, r.z, fy + 0.85); line3(c, [[S.x0 + s, r.z, fy], [S.x0 + s, r.z, fy + 0.8]], '#9a92ab', 1.4); const pressed = this.sim.rails && r.handles.some(h => h.state === 'move' && h.target === end); c.fillStyle = pressed ? '#f08a24' : '#f2c418'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, pressed ? 3.4 + Math.sin(this.t * 10) * 0.6 : 3, 0, 7); c.fill(); c.stroke(); }
+    // 손잡이: 잡고 있을 때(held)는 계단 안쪽으로 다 늘어난 막대, 대기(park)·귀환(move) 중에는 디자인 원리 페이지의 프로토타입처럼
+    // 벽 쪽으로 줄어들어 거의 동그라미가 됨. 펴고 접히는 동안(grab 포함)은 _f(0 = 다 늘어남, 1 = 다 줄어듦)로 부드럽게 이어짐
+    const kf = 1 - Math.exp(-(this._dt || 0.016) * 7);
     for (const h of r.handles) {
-      const x = S.x0 + h.s, base = railY(S, h.s);
-      if (h.state === 'park' || h.state === 'move') {
-        const rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop, y0 = railY(S, h.s - 0.17) - dr, y1 = railY(S, h.s + 0.17) - dr;
-        line3(c, [[x - 0.17, rz, y0 + 0.01], [x + 0.17, rz, y1 + 0.01]], '#b88f00', 5); line3(c, [[x - 0.16, rz, y0 + 0.02], [x + 0.16, rz, y1 + 0.02]], '#f2c418', 3.4);
-        if (h.state === 'move') { const sg = h.target === 'bottom' ? -1 : 1; for (let k = 1; k <= 3; k++) { const ds = 0.12 + k * 0.13, [mx, my] = iso(x - sg * ds, rz, railY(S, h.s - sg * ds) - dr + 0.02); c.fillStyle = `rgba(242,196,24,${0.65 - k * 0.17})`; c.beginPath(); c.arc(mx, my, 1.7, 0, 7); c.fill(); } }
+      const x = S.x0 + h.s, base = railY(S, h.s), folded = h.state === 'park' || h.state === 'move', goal = folded ? 1 : 0;
+      h._f = h._f == null ? goal : h._f + (goal - h._f) * kf; if (Math.abs(h._f - goal) < 0.01) h._f = goal;
+      const f = h._f, e = f * f * (3 - 2 * f), rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop;
+      const bz = r.z + (rz - r.z) * e, by = base - dr * e + 0.01 * e, len = HANDLE.reach * (1 - e);
+      if (len > 0.015) { const tip = [x, bz + r.inward * len, by]; line3(c, [[x, bz, by], tip], '#b88f00', 5.4); line3(c, [[x, bz, by], tip], '#f2c418', 3.8);
+        const [tx, ty] = iso(...tip); c.fillStyle = '#f2c418'; c.beginPath(); c.arc(tx, ty, 2.4 * (1 - e) + 0.6, 0, 7); c.fill(); }
+      if (e > 0.02) {   // 줄어든 손잡이: 레일 방향으로 아주 짧은 캡슐 = 거의 동그라미
+        const hl = 0.035 * e, y0 = railY(S, h.s - hl) - dr * e + 0.01, y1 = railY(S, h.s + hl) - dr * e + 0.01, cap = c.lineCap; c.lineCap = 'round';
+        line3(c, [[x - hl, bz, y0], [x + hl, bz, y1]], '#b88f00', 3 + 4.2 * e); line3(c, [[x - hl, bz, y0], [x + hl, bz, y1]], '#f2c418', 1.6 + 3.6 * e); c.lineCap = cap;
       }
-      else {
-        const tip = [x, r.z + r.inward * HANDLE.reach, base];
-        line3(c, [[x, r.z, base], tip], '#b88f00', 5.4); line3(c, [[x, r.z, base], tip], '#f2c418', 3.8);
-        const [tx, ty] = iso(...tip); c.fillStyle = '#f2c418'; c.beginPath(); c.arc(tx, ty, 2.4, 0, 7); c.fill();
-      }
+      if (h.state === 'move') { const sg = h.target === 'bottom' ? -1 : 1; for (let k = 1; k <= 3; k++) { const ds = 0.06 + k * 0.12, [mx, my] = iso(x - sg * ds, rz, railY(S, h.s - sg * ds) - dr + 0.02); c.fillStyle = `rgba(242,196,24,${0.65 - k * 0.17})`; c.beginPath(); c.arc(mx, my, 1.7, 0, 7); c.fill(); } }
     }
   }
   handleTip(a) { const h = a.handle, r = a.rail, S = this.sim.world.stair; if (!h || !r) return null; return iso(S.x0 + h.s, r.z + r.inward * HANDLE.reach, railY(S, h.s)); }
@@ -1894,7 +2024,8 @@ class View {
     if (sel || hov) { c.strokeStyle = sel ? '#f2c418' : 'rgba(242,196,24,.6)'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(gx, gy, 11 * (T ? 1.2 : 1), 5.5 * (T ? 1.2 : 1), 0, 0, 7); c.stroke(); }
     c.fillStyle = 'rgba(60,50,80,.18)'; c.beginPath(); c.ellipse(gx, gy, (T ? 8 : 6.4) * s, (T ? 4 : 3.2) * s, 0, 0, 7); c.fill();
     const px = gx, py = gy - bob - (sit ? 3.5 * s : 0), sw = moving ? Math.sin(a.phase) * 2.4 * s : 0;
-    const body = T ? '#3f3b48' : a.tone, hair = T ? '#2f2c37' : '#3d3946', skin = T ? '#4a4655' : '#57525f';
+    const hu = T ? 0 : this.hurtOf(a);   // 넘어진 아이는 붉게, 보건실 치료 게이지가 차는 만큼 원래 색으로
+    const body = T ? '#3f3b48' : mixHex(a.tone, '#e0412f', 0.9 * hu), hair = T ? '#2f2c37' : mixHex('#3d3946', '#a52a1f', 0.8 * hu), skin = T ? '#4a4655' : mixHex('#57525f', '#d8584a', 0.85 * hu);
     c.lineCap = 'round';
     if (T) {
       const hip = py - 15, top = hip - 17;
@@ -1933,14 +2064,20 @@ class View {
     a._sx = px; a._sy = hy; c.globalAlpha = 1;
   }
 
+  // 다친 정도 0~1: 넘어져 있거나 선생님을 기다리는 동안 1, 보건실 치료 중에는 남은 치료 시간 비율(게이지가 차면 0)
+  hurtOf(a) {
+    if (a.kind !== 'kid') return 0; if (a.fall > 0) return 1;
+    const st = a.cur; if (st && st.k === 'act' && st.act === 'treat' && st.dur) return Math.max(0, Math.min(1, st.t / st.dur));
+    return a.injured ? 1 : 0;
+  }
   drawFallen(c, a, alpha, gx, gy) {
-    const s = a.size, p = 0.5 + 0.5 * Math.sin(this.t * 8);
+    const s = a.size, p = 0.5 + 0.5 * Math.sin(this.t * 8), body = mixHex(a.tone, '#e0412f', 0.9), head = mixHex('#57525f', '#d8584a', 0.85);
     c.globalAlpha = alpha * a.alpha;
     c.strokeStyle = `rgba(226,74,58,${0.35 + 0.4 * p})`; c.lineWidth = 2.4; c.beginPath(); c.ellipse(gx, gy, 15 + 3 * p, 7.5 + 1.5 * p, 0, 0, 7); c.stroke();
     c.fillStyle = 'rgba(60,50,80,.2)'; c.beginPath(); c.ellipse(gx, gy, 11 * s, 4 * s, -0.25, 0, 7); c.fill();
-    c.fillStyle = a.tone; c.beginPath(); c.ellipse(gx + 2 * s, gy - 2.5 * s, 8 * s, 3.4 * s, -0.25, 0, 7); c.fill();
-    c.strokeStyle = a.tone; c.lineWidth = 2.4 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(gx + 8 * s, gy - 4 * s); c.lineTo(gx + 12 * s, gy - 1 * s); c.moveTo(gx - 3 * s, gy - 5 * s); c.lineTo(gx - 6 * s, gy - 10 * s); c.stroke();
-    c.fillStyle = '#57525f'; c.beginPath(); c.arc(gx - 7 * s, gy - 1 * s, 5.4 * s, 0, 7); c.fill();
+    c.fillStyle = body; c.beginPath(); c.ellipse(gx + 2 * s, gy - 2.5 * s, 8 * s, 3.4 * s, -0.25, 0, 7); c.fill();
+    c.strokeStyle = body; c.lineWidth = 2.4 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(gx + 8 * s, gy - 4 * s); c.lineTo(gx + 12 * s, gy - 1 * s); c.moveTo(gx - 3 * s, gy - 5 * s); c.lineTo(gx - 6 * s, gy - 10 * s); c.stroke();
+    c.fillStyle = head; c.beginPath(); c.arc(gx - 7 * s, gy - 1 * s, 5.4 * s, 0, 7); c.fill();
     a._sx = gx; a._sy = gy - 6; c.globalAlpha = 1;
   }
   // 보건실 치료 게이지: 머리 위에서 차오르고, 다 차면 아이가 나감
@@ -1982,7 +2119,7 @@ class View {
 
   /* ------------------------------------------------------------ frame */
   frame(dt, sdt = dt) {
-    this.t += dt;
+    this.t += dt; this._dt = dt;
     const k = 1 - Math.exp(-dt * 9);
     for (const p of ['s', 'x', 'y']) this.cam[p] = lerp(this.cam[p], this.tcam[p], k);
     const fv = this.floorView, tg = { f1: fv === '2F' ? 0.22 : 1, f2: fv === '1F' ? 0 : 1, slab: fv === 'both' ? 0.62 : 1 };
@@ -2063,7 +2200,7 @@ class View {
     const seg = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t); };
     for (const r of this.sim.rails) for (const h of r.handles) {
       const x = S.x0 + h.s, folded = h.state === 'park' || h.state === 'move'; let p0, p1, w;
-      if (folded) { const rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop; p0 = [x - 0.17, rz, railY(S, h.s - 0.17) - dr + 0.01]; p1 = [x + 0.17, rz, railY(S, h.s + 0.17) - dr + 0.01]; w = 5; }
+      if (folded) { const rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop; p0 = [x - 0.035, rz, railY(S, h.s - 0.035) - dr + 0.01]; p1 = [x + 0.035, rz, railY(S, h.s + 0.035) - dr + 0.01]; w = 7; }
       else { const base = railY(S, h.s); p0 = [x, r.z, base]; p1 = [x, r.z + r.inward * HANDLE.reach, base]; w = 5.4; }
       const a = this.toScreen(...iso(...p0)), b = this.toScreen(...iso(...p1)), d = seg([mx, my], a, b);
       if (d < bd) { bd = d; best = { a, b, w: w * this.cam.s }; }
@@ -2072,7 +2209,7 @@ class View {
   }
   // 계단 고르기 (A·B 모두): 단·참·레일·손잡이가 차지하는 부피를 단마다 상자로 보고, 화면에 비친 상자(볼록 다각형) 안에 커서가 있는지 확인
   pickStair(mx, my) {
-    const S = this.sim.world.stair, ext = HANDLE.endExt + 2 * HANDLE.park + 0.3, z1 = S.zIn - 0.15, z2 = S.zOut + 0.15, boxes = [];
+    const S = this.sim.world.stair, ext = Math.max(0, ...this.sim.rails.map(r => railExt(r.handles.length))) + 0.2, z1 = S.zIn - 0.15, z2 = S.zOut + 0.15, boxes = [];
     for (let k = 0; k < S.N; k++) { const f1 = k < S.n1, kk = f1 ? k : k - S.n1, xs = S.x0 + (f1 ? 0 : S.F1 + S.L) + kk * S.T; boxes.push([xs, xs + S.T, 0, (k + 1) * S.r + 1.0]); }
     boxes.push([S.x0 + S.F1, S.x0 + S.F1 + S.L, 0, S.r * S.n1 + 1.0], [S.x0 - ext, S.x0, 0, 1.1], [S.xTop, S.xTop + ext, S.N * S.r - 0.1, S.N * S.r + 1.1]);
     const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -2225,16 +2362,104 @@ function paintBanner() {
   const e = stats.ev, b = $('banner');
   if (!e) { b.classList.remove('on'); return; }
   b.classList.add('on');
-  if (e.phase === 'gather') { $('bText').innerHTML = `<b>${e.name}</b> · 모이는 중 ${e.arrived}/${e.joined}명 · ${Math.round(e.elapsed)}초 경과`; $('bBar').style.width = (e.joined ? e.arrived / e.joined * 100 : 0) + '%'; }
-  else { $('bText').innerHTML = `<b>${e.name}</b> · 모두 모였어요 (${Math.round(e.gatherTime)}초 걸림) · ${Math.max(0, Math.ceil(e.holdT))}초 뒤 자유 놀이`; $('bBar').style.width = (100 - e.holdT / e.hold * 100) + '%'; }
+  const danger = `위험 ${e.near + e.falls}건 · 계단 최대 ${e.peakOnStair}명`;
+  if (e.phase === 'gather') { $('bText').innerHTML = `<b>${e.name}</b> · 모이는 중 ${e.arrived}/${e.joined}명 · ${Math.round(e.elapsed)}초 경과 · ${danger}`; $('bBar').style.width = (e.joined ? e.arrived / e.joined * 100 : 0) + '%'; }
+  else { $('bText').innerHTML = `<b>${e.name}</b> · 모두 모였어요 (${Math.round(e.gatherTime)}초 걸림) · ${danger} · ${Math.max(0, Math.ceil(e.holdT))}초 뒤 자유 놀이`; $('bBar').style.width = (100 - e.holdT / e.hold * 100) + '%'; }
 }
 let evLogN = -1;
 function paintEvLog() {
   const n = sims.A.evLog.length + sims.B.evLog.length; if (n === evLogN) return; evLogN = n;
-  const row = (s, k) => s.evLog.slice(-3).reverse().map(e => `<tr><td>${k} · ${e.name}</td><td>${e.gatherTime == null ? '중단' : Math.round(e.gatherTime) + '초'}</td><td>${e.arrived}/${e.joined}명</td></tr>`).join('');
-  const rows = row(sims.A, 'A') + row(sims.B, 'B');
-  $('evLog').innerHTML = rows ? `<table><tr><th>최근 이벤트</th><th>모이는 데</th><th>도착</th></tr>${rows}</table>` : '';
+  const m = Math.min(sims.A.evLog.length, sims.B.evLog.length), rows = [];
+  for (let i = m - 1; i >= Math.max(0, m - 3); i--) { const a = sims.A.evLog[i], b = sims.B.evLog[i], g = e => e.gatherTime == null ? '중단' : Math.round(e.gatherTime) + '초';
+    rows.push(`<tr><td>${a.name}</td><td>A ${g(a)} · B ${g(b)}</td><td><button class="lnk" data-ev="${i}">분석 보기</button></td></tr>`); }
+  $('evLog').innerHTML = rows.length ? `<table><tr><th>최근 이벤트</th><th>모이는 데</th><th></th></tr>${rows.join('')}</table>` : '';
 }
+$('evLog').addEventListener('click', e => { const b = e.target.closest('button[data-ev]'); if (b) showEventInsight(+b.dataset.ev); });
+
+/* ---------------- 이벤트 분석 팝업: A와 B가 같은 이벤트를 모두 마치면 화면 가운데에 인사이트와 분석을 띄움 */
+const SUP = { none: '아무것도 안 잡음', wall: '벽 난간', handle: '손잡이' };
+let evShown = 0;
+function checkEventInsight() {
+  const m = Math.min(sims.A.evLog.length, sims.B.evLog.length);
+  if (m < evShown) evShown = m;                       // 다시 시작해서 기록이 비었을 때
+  if (m > evShown) { evShown = m; const i = m - 1; setTimeout(() => { if (Math.min(sims.A.evLog.length, sims.B.evLog.length) > i) showEventInsight(i); }, 900); }   // 이벤트가 끝나고 잠깐 뒤에
+}
+function showEventInsight(i) {
+  const a = sims.A.evLog[i], b = sims.B.evLog[i]; if (!a || !b) return;
+  const risk = e => e.near + e.falls, ra = risk(a), rb = risk(b), f1 = v => v == null ? '—' : v.toFixed(0), sec = v => v == null ? '중단' : Math.round(v) + '초';
+  const pctLess = ra ? Math.round((1 - rb / ra) * 100) : 0, dG = a.gatherTime != null && b.gatherTime != null ? b.gatherTime - a.gatherTime : null;
+  // 인사이트 문장
+  const ins = [];
+  if (!ra && !rb) ins.push('<b>두 계단 모두 위험한 순간 없이</b> 모였어요. 아이 수를 늘리거나 다른 이벤트로 다시 보면 차이가 드러나요.');
+  else if (rb < ra) ins.push(`<b>손잡이 레일(B)에서 위험한 순간이 ${ra}건 → ${rb}건으로 ${pctLess}% 줄었어요.</b>${a.falls > b.falls ? ` 넘어짐은 ${a.falls}회 → ${b.falls}회예요.` : ''}`);
+  else if (rb > ra) ins.push(`<b>이번에는 B에서 위험한 순간이 더 많았어요 (A ${ra}건, B ${rb}건).</b> 한 번의 이벤트는 우연이 커서, 여러 번 반복해 보는 게 좋아요.`);
+  else ins.push(`<b>A와 B 모두 위험한 순간이 ${ra}건</b>으로 같았어요.`);
+  if (dG != null) ins.push(Math.abs(dG) < 3 ? `모이는 시간은 거의 같아요 (A ${sec(a.gatherTime)}, B ${sec(b.gatherTime)}). 안전해진 만큼 시간이 더 들지 않았어요.`
+    : dG > 0 ? `대신 B는 모이는 데 <b>${Math.round(dG)}초 더</b> 걸렸어요. 손잡이를 잡고 호출하는 시간만큼이에요.` : `B가 모이는 데 <b>${Math.round(-dG)}초 덜</b> 걸렸어요. 손잡이를 밀며 더 빨리 올라가서예요.`);
+  else if (a.arrived !== b.arrived) ins.push(`이벤트가 끝나기 전까지 모인 인원은 A <b>${a.arrived}명</b>, B <b>${b.arrived}명</b>이에요.${b.arrived < a.arrived ? ' B는 손잡이를 기다리느라 계단을 건너는 데 시간이 더 들었어요.' : ''}`);
+  if (Math.abs(a.peakQueue - b.peakQueue) >= 3) ins.push(b.peakQueue > a.peakQueue ? `계단 앞 대기 줄은 B가 더 길었어요 (최대 A ${a.peakQueue}명, B ${b.peakQueue}명). 손잡이 수가 모자라면 줄이 길어져요. 설정에서 레일당 손잡이 수를 늘려 보세요.` : `계단 앞 대기 줄은 B가 더 짧았어요 (최대 A ${a.peakQueue}명, B ${b.peakQueue}명).`);
+  const all = [...a.moments.map(x => ({ ...x, sc: 'A' })), ...b.moments.map(x => ({ ...x, sc: 'B' }))];
+  if (all.length) {
+    const gather = all.filter(x => x.phase === 'gather').length, crowd = all.filter(x => x.crowd || x.onStair >= 6).length, down = all.filter(x => x.dir === 'down').length;
+    ins.push(`위험한 순간 ${all.length}건 중 <b>${gather}건이 모이는 중</b>에 일어났고, ${crowd}건은 앞사람과 너무 가깝거나 계단 위에 6명 이상 있을 때, ${down}건은 내려가는 중이었어요.`);
+    const am = a.moments; if (am.length) { const none = am.filter(x => x.sup === 'none').length, wall = am.filter(x => x.sup === 'wall').length;
+      ins.push(`A에서 휘청인 아이 ${am.length}명 중 <b>${none}명은 아무것도 잡지 않았고</b> ${wall}명은 벽 난간을 잡느라 몸이 틀어져 있었어요.`); }
+    const cnt = {}; for (const x of all) if (x.step) cnt[x.step] = (cnt[x.step] || 0) + 1; const top = Object.entries(cnt).sort((p, q) => q[1] - p[1])[0];
+    if (top && top[1] > 1) ins.push(`가장 많이 휘청인 곳은 <b>${top[0]}</b>이에요 (${top[1]}건).`);
+  }
+  if (a.stopT > 0.5 || b.stopT > 0.5) ins.push(`넘어짐 때문에 계단이 멈춘 시간: A <b>${Math.round(a.stopT)}초</b>, B <b>${Math.round(b.stopT)}초</b>. 그동안 계단 위 아이들이 모두 서서 기다렸어요.`);
+  // 비교표
+  const row = (l, va, vb, better) => { const w = better == null || va === vb ? '' : (better === 'low' ? (vb < va ? 'b' : 'a') : (vb > va ? 'b' : 'a'));
+    return `<tr><td>${l}</td><td class="${w === 'a' ? 'win' : ''}">${typeof va === 'number' ? f1(va) : va}</td><td class="${w === 'b' ? 'win' : ''}">${typeof vb === 'number' ? f1(vb) : vb}</td></tr>`; };
+  const tbl = `<table class="eit"><tr><th></th><th><i class="sw a"></i>A 일반 계단</th><th><i class="sw b"></i>B 손잡이 레일</th></tr>
+    ${row('위험한 순간 (휘청임 + 넘어짐)', ra, rb, 'low')}${row('넘어짐', a.falls, b.falls, 'low')}${row('계단이 멈춘 시간 (초)', a.stopT, b.stopT, 'low')}
+    ${row('모이는 데 걸린 시간', sec(a.gatherTime), sec(b.gatherTime))}${row('모인 인원', `${a.arrived}/${a.joined}명`, `${b.arrived}/${b.joined}명`)}
+    ${row('계단 위 최대 인원', a.peakOnStair, b.peakOnStair)}${row('최대 대기 줄 (명)', a.peakQueue, b.peakQueue, 'low')}${row('계단이 붐빈 시간 (6명 이상, 초)', a.crowdT, b.crowdT, 'low')}
+    ${row('아무것도 안 잡고 계단에 있던 시간 (명·초)', a.unsupT, b.unsupT, 'low')}</table>`;
+  // 위험했던 순간 타임라인 (이벤트 시작부터, 점 = 휘청임, 빨간 점 = 넘어짐)
+  const D = Math.max(a.dur, b.dur, 1), line = (e, k) => `<div class="eitl"><span>${k}</span><div>${e.gatherTime != null ? `<em style="left:${e.gatherTime / D * 100}%" title="모두 모임"></em>` : ''}${e.moments.map(x =>
+    `<i class="${x.fall ? 'f' : ''}" style="left:${x.t / D * 100}%" title="${Math.round(x.t)}초 · ${x.name} ${x.kind} · ${x.step} · ${x.dir === 'down' ? '내려가는 중' : '올라가는 중'} · ${SUP[x.sup] || ''}${x.crowd ? ' · 앞사람과 가까움' : ''}"></i>`).join('')}</div></div>`;
+  const list = all.sort((p, q) => p.t - q.t).slice(0, 6).map(x => `<li><b>${Math.round(x.t)}초 · ${x.sc}</b> ${x.name} ${x.kind} — ${x.step}, ${x.dir === 'down' ? '내려가는 중' : '올라가는 중'}, ${SUP[x.sup] || ''}${x.crowd ? ', 앞사람과 가까움' : ''}${x.pass ? ', 반대 방향 아이와 스침' : ''} (계단 위 ${x.onStair}명)</li>`).join('');
+  // ── 첫 화면: 한눈에 보는 요약 (색으로 결과를 바로 알 수 있게) ──
+  const tone = e => e.falls ? 'bad' : risk(e) ? 'warn' : 'good';
+  const verdict = !ra && !rb ? ['same', '✓', '두 계단 모두 위험한 순간이 없었어요']
+    : rb < ra ? ['good', '↓', `손잡이 레일(B)이 위험한 순간을 ${pctLess}% 줄였어요`]
+    : rb > ra ? ['bad', '!', '이번에는 B에서 위험한 순간이 더 많았어요'] : ['same', '=', `A와 B 모두 위험한 순간이 ${ra}건이었어요`];
+  const dots = e => e.moments.length ? e.moments.map(x => `<i class="${x.fall ? 'f' : ''}" title="${Math.round(x.t)}초 · ${x.name} ${x.kind}"></i>`).join('') : '<span>없음</span>';
+  const card = (e, k, nm) => `<div class="eicard ${k.toLowerCase()} ${tone(e)}"><div class="eick"><i class="sw ${k.toLowerCase()}"></i>${k} · ${nm}</div>
+    <div class="eibig">${risk(e)}<small>건</small></div><div class="eilbl">위험한 순간${e.falls ? ` · 넘어짐 <b>${e.falls}</b>` : ''}</div><div class="eidots">${dots(e)}</div></div>`;
+  const bar = (l, va, vb, unit, low = true) => { const mx = Math.max(va || 0, vb || 0, 1e-9), wa = (va || 0) / mx * 100, wb = (vb || 0) / mx * 100, win = va === vb ? '' : (low ? (vb < va ? 'b' : 'a') : (vb > va ? 'b' : 'a'));
+    const v = x => x == null ? '중단' : Math.round(x) + unit;
+    return `<div class="eibar"><div class="eibl">${l}</div><div class="eibr a${win === 'a' ? ' win' : ''}"><span style="width:${wa}%"></span><b>${v(va)}</b></div><div class="eibr b${win === 'b' ? ' win' : ''}"><span style="width:${wb}%"></span><b>${v(vb)}</b></div></div>`; };
+  const hero = `<div class="eihero">
+    <div class="eiverdict ${verdict[0]}"><span>${verdict[1]}</span><div><b>${verdict[2]}</b><small>${a.name} · 같은 아이들이 A와 B에서 동시에 모였어요</small></div></div>
+    <div class="eicards">${card(a, 'A', '일반 계단')}${card(b, 'B', '손잡이 레일')}</div>
+    <div class="eibars">${bar('위험한 순간', ra, rb, '건')}${bar('모이는 데 걸린 시간', a.gatherTime, b.gatherTime, '초')}${bar('계단이 붐빈 시간', a.crowdT, b.crowdT, '초')}${bar('계단 앞 최대 대기 줄', a.peakQueue, b.peakQueue, '명')}</div>
+    <div class="eilg0"><span><i class="g"></i>안전 (0건)</span><span><i class="w"></i>휘청임</span><span><i class="r"></i>넘어짐</span><span class="win">더 나은 쪽</span></div>
+    <div class="eimore">아래로 내리면 자세한 분석 <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>`;
+  $('eiTitle').textContent = `${a.name} · 이벤트 분석`;
+  $('eiText').innerHTML = `${hero}<p class="eisub">모두가 한 곳으로 모일 때 계단이 가장 붐벼요. 같은 아이들이 A와 B에서 같은 이벤트를 치른 결과예요.</p>
+    <h4>인사이트</h4><ul class="eiins">${ins.map(x => `<li>${x}</li>`).join('')}</ul>
+    <h4>위험했던 순간</h4>${line(a, 'A')}${line(b, 'B')}<div class="eilg"><span><i></i>휘청임</span><span><i class="f"></i>넘어짐</span><span><em></em>모두 모임</span><span>0초 → ${Math.round(D)}초</span></div>
+    ${list ? `<ul class="eimo">${list}</ul>` : '<p class="note">기록된 위험한 순간이 없어요.</p>'}
+    <h4>전체 수치</h4>${tbl}`;
+  openInsight();
+}
+// 팝업은 갑자기 뜨지 않게: 배경이 먼저 흐려지고, 카드가 살짝 떠오르며 나타남 (닫을 때도 서서히)
+let eiTimer = 0;
+function openInsight() {
+  const el = $('eventInsight'), bk = $('eiBack'); clearTimeout(eiTimer);
+  el.hidden = false; bk.hidden = false; el.scrollTop = 0; void el.offsetWidth;
+  bk.classList.add('on'); el.classList.add('on'); $('eiClose').focus({ preventScroll: true });
+}
+function closeInsight() {
+  const el = $('eventInsight'), bk = $('eiBack'); if (el.hidden) return;
+  el.classList.remove('on'); bk.classList.remove('on'); clearTimeout(eiTimer);
+  eiTimer = setTimeout(() => { el.hidden = true; bk.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420);
+}
+$('eiClose').addEventListener('click', closeInsight);
+$('eiBack').addEventListener('click', closeInsight);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('eventInsight').hidden) closeInsight(); });
 
 /* ---------------- 선택·툴팁·카메라 조작 */
 const cv = view.cv; let drag = null;
@@ -2271,6 +2496,7 @@ function paintStats() {
   $('cKids').textContent = stats.total + '명'; $('cTeach').textContent = stats.teachers + '명';
   if (replay) paintReplay();
   paintBanner(); paintEvents(); paintEvLog();
+  checkEventInsight();
 }
 
 // 계단 정지 알림: 누가 넘어졌고 선생님이 어디쯤 오고 있는지

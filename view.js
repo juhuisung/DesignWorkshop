@@ -1,8 +1,11 @@
 // Kinderail — 2D 아이소메트릭 뷰어 (Canvas). 시뮬레이션 상태(sim)를 읽어서 그리기만 합니다.
-import { HANDLE, railY } from './product.js';
+import { HANDLE, railY, railExt } from './product.js';
 import { SAFETY } from './safety.js';
 
 const HW = 32, HH = 16, TZ = 30;
+// 색 섞기 (#rrggbb 두 개를 t만큼): 넘어진 아이를 붉게 칠할 때 씀
+const hexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mixHex = (a, b, t) => { if (t <= 0) return a; const p = hexRGB(a), q = hexRGB(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * Math.min(1, t))).join(',')})`; };
 export const iso = (x, z, y = 0) => [(x - z) * HW, (x + z) * HH - y * TZ];
 const BX0 = -420, BY0 = -215, BW = 960, BH = 690, SS = 2.2;
 const COL = {
@@ -201,7 +204,7 @@ export class View {
     line3(c, pts, '#9a92ab', 1.6);
   }
   drawRail(c, r) {
-    const S = this.sim.world.stair, ext = HANDLE.endExt + 2 * HANDLE.park + 0.1, pts = [];
+    const S = this.sim.world.stair, ext = railExt(r.handles.length), pts = [];
     for (let s = -ext; s <= S.run + ext + 1e-6; s += 0.15) pts.push([S.x0 + s, r.z, railY(S, s)]);
     for (let s = -ext + 0.05; s <= S.run + ext; s += 0.9) { const fy = s < 0 ? 0 : s > S.run ? S.N * S.r : S.height(s + 0.01); line3(c, [[S.x0 + s, r.z, fy], [S.x0 + s, r.z, railY(S, s)]], '#bdb6ca', 1.1); }
     const rz = r.z - r.inward * HANDLE.retOff, ret = pts.map(p => [p[0], rz, p[2] - HANDLE.retDrop]);
@@ -210,18 +213,21 @@ export class View {
     for (const end of [-ext, S.run + ext]) { const [x, y] = iso(S.x0 + end, r.z, railY(S, end)); c.fillStyle = '#f2c418'; c.strokeStyle = '#b88f00'; c.lineWidth = 0.8; rr(c, x - 4, y - 3, 8, 6, 2); c.fill(); c.stroke(); }
     // 호출 버튼 (레일 양 끝)
     for (const end of ['bottom', 'top']) { const s = end === 'bottom' ? -ext - 0.15 : S.run + ext + 0.15, fy = end === 'bottom' ? 0 : S.N * S.r, [x, y] = iso(S.x0 + s, r.z, fy + 0.85); line3(c, [[S.x0 + s, r.z, fy], [S.x0 + s, r.z, fy + 0.8]], '#9a92ab', 1.4); const pressed = this.sim.rails && r.handles.some(h => h.state === 'move' && h.target === end); c.fillStyle = pressed ? '#f08a24' : '#f2c418'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, pressed ? 3.4 + Math.sin(this.t * 10) * 0.6 : 3, 0, 7); c.fill(); c.stroke(); }
+    // 손잡이: 잡고 있을 때(held)는 계단 안쪽으로 다 늘어난 막대, 대기(park)·귀환(move) 중에는 디자인 원리 페이지의 프로토타입처럼
+    // 벽 쪽으로 줄어들어 거의 동그라미가 됨. 펴고 접히는 동안(grab 포함)은 _f(0 = 다 늘어남, 1 = 다 줄어듦)로 부드럽게 이어짐
+    const kf = 1 - Math.exp(-(this._dt || 0.016) * 7);
     for (const h of r.handles) {
-      const x = S.x0 + h.s, base = railY(S, h.s);
-      if (h.state === 'park' || h.state === 'move') {
-        const rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop, y0 = railY(S, h.s - 0.17) - dr, y1 = railY(S, h.s + 0.17) - dr;
-        line3(c, [[x - 0.17, rz, y0 + 0.01], [x + 0.17, rz, y1 + 0.01]], '#b88f00', 5); line3(c, [[x - 0.16, rz, y0 + 0.02], [x + 0.16, rz, y1 + 0.02]], '#f2c418', 3.4);
-        if (h.state === 'move') { const sg = h.target === 'bottom' ? -1 : 1; for (let k = 1; k <= 3; k++) { const ds = 0.12 + k * 0.13, [mx, my] = iso(x - sg * ds, rz, railY(S, h.s - sg * ds) - dr + 0.02); c.fillStyle = `rgba(242,196,24,${0.65 - k * 0.17})`; c.beginPath(); c.arc(mx, my, 1.7, 0, 7); c.fill(); } }
+      const x = S.x0 + h.s, base = railY(S, h.s), folded = h.state === 'park' || h.state === 'move', goal = folded ? 1 : 0;
+      h._f = h._f == null ? goal : h._f + (goal - h._f) * kf; if (Math.abs(h._f - goal) < 0.01) h._f = goal;
+      const f = h._f, e = f * f * (3 - 2 * f), rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop;
+      const bz = r.z + (rz - r.z) * e, by = base - dr * e + 0.01 * e, len = HANDLE.reach * (1 - e);
+      if (len > 0.015) { const tip = [x, bz + r.inward * len, by]; line3(c, [[x, bz, by], tip], '#b88f00', 5.4); line3(c, [[x, bz, by], tip], '#f2c418', 3.8);
+        const [tx, ty] = iso(...tip); c.fillStyle = '#f2c418'; c.beginPath(); c.arc(tx, ty, 2.4 * (1 - e) + 0.6, 0, 7); c.fill(); }
+      if (e > 0.02) {   // 줄어든 손잡이: 레일 방향으로 아주 짧은 캡슐 = 거의 동그라미
+        const hl = 0.035 * e, y0 = railY(S, h.s - hl) - dr * e + 0.01, y1 = railY(S, h.s + hl) - dr * e + 0.01, cap = c.lineCap; c.lineCap = 'round';
+        line3(c, [[x - hl, bz, y0], [x + hl, bz, y1]], '#b88f00', 3 + 4.2 * e); line3(c, [[x - hl, bz, y0], [x + hl, bz, y1]], '#f2c418', 1.6 + 3.6 * e); c.lineCap = cap;
       }
-      else {
-        const tip = [x, r.z + r.inward * HANDLE.reach, base];
-        line3(c, [[x, r.z, base], tip], '#b88f00', 5.4); line3(c, [[x, r.z, base], tip], '#f2c418', 3.8);
-        const [tx, ty] = iso(...tip); c.fillStyle = '#f2c418'; c.beginPath(); c.arc(tx, ty, 2.4, 0, 7); c.fill();
-      }
+      if (h.state === 'move') { const sg = h.target === 'bottom' ? -1 : 1; for (let k = 1; k <= 3; k++) { const ds = 0.06 + k * 0.12, [mx, my] = iso(x - sg * ds, rz, railY(S, h.s - sg * ds) - dr + 0.02); c.fillStyle = `rgba(242,196,24,${0.65 - k * 0.17})`; c.beginPath(); c.arc(mx, my, 1.7, 0, 7); c.fill(); } }
     }
   }
   handleTip(a) { const h = a.handle, r = a.rail, S = this.sim.world.stair; if (!h || !r) return null; return iso(S.x0 + h.s, r.z + r.inward * HANDLE.reach, railY(S, h.s)); }
@@ -252,7 +258,8 @@ export class View {
     if (sel || hov) { c.strokeStyle = sel ? '#f2c418' : 'rgba(242,196,24,.6)'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(gx, gy, 11 * (T ? 1.2 : 1), 5.5 * (T ? 1.2 : 1), 0, 0, 7); c.stroke(); }
     c.fillStyle = 'rgba(60,50,80,.18)'; c.beginPath(); c.ellipse(gx, gy, (T ? 8 : 6.4) * s, (T ? 4 : 3.2) * s, 0, 0, 7); c.fill();
     const px = gx, py = gy - bob - (sit ? 3.5 * s : 0), sw = moving ? Math.sin(a.phase) * 2.4 * s : 0;
-    const body = T ? '#3f3b48' : a.tone, hair = T ? '#2f2c37' : '#3d3946', skin = T ? '#4a4655' : '#57525f';
+    const hu = T ? 0 : this.hurtOf(a);   // 넘어진 아이는 붉게, 보건실 치료 게이지가 차는 만큼 원래 색으로
+    const body = T ? '#3f3b48' : mixHex(a.tone, '#e0412f', 0.9 * hu), hair = T ? '#2f2c37' : mixHex('#3d3946', '#a52a1f', 0.8 * hu), skin = T ? '#4a4655' : mixHex('#57525f', '#d8584a', 0.85 * hu);
     c.lineCap = 'round';
     if (T) {
       const hip = py - 15, top = hip - 17;
@@ -291,14 +298,20 @@ export class View {
     a._sx = px; a._sy = hy; c.globalAlpha = 1;
   }
 
+  // 다친 정도 0~1: 넘어져 있거나 선생님을 기다리는 동안 1, 보건실 치료 중에는 남은 치료 시간 비율(게이지가 차면 0)
+  hurtOf(a) {
+    if (a.kind !== 'kid') return 0; if (a.fall > 0) return 1;
+    const st = a.cur; if (st && st.k === 'act' && st.act === 'treat' && st.dur) return Math.max(0, Math.min(1, st.t / st.dur));
+    return a.injured ? 1 : 0;
+  }
   drawFallen(c, a, alpha, gx, gy) {
-    const s = a.size, p = 0.5 + 0.5 * Math.sin(this.t * 8);
+    const s = a.size, p = 0.5 + 0.5 * Math.sin(this.t * 8), body = mixHex(a.tone, '#e0412f', 0.9), head = mixHex('#57525f', '#d8584a', 0.85);
     c.globalAlpha = alpha * a.alpha;
     c.strokeStyle = `rgba(226,74,58,${0.35 + 0.4 * p})`; c.lineWidth = 2.4; c.beginPath(); c.ellipse(gx, gy, 15 + 3 * p, 7.5 + 1.5 * p, 0, 0, 7); c.stroke();
     c.fillStyle = 'rgba(60,50,80,.2)'; c.beginPath(); c.ellipse(gx, gy, 11 * s, 4 * s, -0.25, 0, 7); c.fill();
-    c.fillStyle = a.tone; c.beginPath(); c.ellipse(gx + 2 * s, gy - 2.5 * s, 8 * s, 3.4 * s, -0.25, 0, 7); c.fill();
-    c.strokeStyle = a.tone; c.lineWidth = 2.4 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(gx + 8 * s, gy - 4 * s); c.lineTo(gx + 12 * s, gy - 1 * s); c.moveTo(gx - 3 * s, gy - 5 * s); c.lineTo(gx - 6 * s, gy - 10 * s); c.stroke();
-    c.fillStyle = '#57525f'; c.beginPath(); c.arc(gx - 7 * s, gy - 1 * s, 5.4 * s, 0, 7); c.fill();
+    c.fillStyle = body; c.beginPath(); c.ellipse(gx + 2 * s, gy - 2.5 * s, 8 * s, 3.4 * s, -0.25, 0, 7); c.fill();
+    c.strokeStyle = body; c.lineWidth = 2.4 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(gx + 8 * s, gy - 4 * s); c.lineTo(gx + 12 * s, gy - 1 * s); c.moveTo(gx - 3 * s, gy - 5 * s); c.lineTo(gx - 6 * s, gy - 10 * s); c.stroke();
+    c.fillStyle = head; c.beginPath(); c.arc(gx - 7 * s, gy - 1 * s, 5.4 * s, 0, 7); c.fill();
     a._sx = gx; a._sy = gy - 6; c.globalAlpha = 1;
   }
   // 보건실 치료 게이지: 머리 위에서 차오르고, 다 차면 아이가 나감
@@ -340,7 +353,7 @@ export class View {
 
   /* ------------------------------------------------------------ frame */
   frame(dt, sdt = dt) {
-    this.t += dt;
+    this.t += dt; this._dt = dt;
     const k = 1 - Math.exp(-dt * 9);
     for (const p of ['s', 'x', 'y']) this.cam[p] = lerp(this.cam[p], this.tcam[p], k);
     const fv = this.floorView, tg = { f1: fv === '2F' ? 0.22 : 1, f2: fv === '1F' ? 0 : 1, slab: fv === 'both' ? 0.62 : 1 };
@@ -421,7 +434,7 @@ export class View {
     const seg = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t); };
     for (const r of this.sim.rails) for (const h of r.handles) {
       const x = S.x0 + h.s, folded = h.state === 'park' || h.state === 'move'; let p0, p1, w;
-      if (folded) { const rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop; p0 = [x - 0.17, rz, railY(S, h.s - 0.17) - dr + 0.01]; p1 = [x + 0.17, rz, railY(S, h.s + 0.17) - dr + 0.01]; w = 5; }
+      if (folded) { const rz = r.z - r.inward * HANDLE.retOff, dr = HANDLE.retDrop; p0 = [x - 0.035, rz, railY(S, h.s - 0.035) - dr + 0.01]; p1 = [x + 0.035, rz, railY(S, h.s + 0.035) - dr + 0.01]; w = 7; }
       else { const base = railY(S, h.s); p0 = [x, r.z, base]; p1 = [x, r.z + r.inward * HANDLE.reach, base]; w = 5.4; }
       const a = this.toScreen(...iso(...p0)), b = this.toScreen(...iso(...p1)), d = seg([mx, my], a, b);
       if (d < bd) { bd = d; best = { a, b, w: w * this.cam.s }; }
@@ -430,7 +443,7 @@ export class View {
   }
   // 계단 고르기 (A·B 모두): 단·참·레일·손잡이가 차지하는 부피를 단마다 상자로 보고, 화면에 비친 상자(볼록 다각형) 안에 커서가 있는지 확인
   pickStair(mx, my) {
-    const S = this.sim.world.stair, ext = HANDLE.endExt + 2 * HANDLE.park + 0.3, z1 = S.zIn - 0.15, z2 = S.zOut + 0.15, boxes = [];
+    const S = this.sim.world.stair, ext = Math.max(0, ...this.sim.rails.map(r => railExt(r.handles.length))) + 0.2, z1 = S.zIn - 0.15, z2 = S.zOut + 0.15, boxes = [];
     for (let k = 0; k < S.N; k++) { const f1 = k < S.n1, kk = f1 ? k : k - S.n1, xs = S.x0 + (f1 ? 0 : S.F1 + S.L) + kk * S.T; boxes.push([xs, xs + S.T, 0, (k + 1) * S.r + 1.0]); }
     boxes.push([S.x0 + S.F1, S.x0 + S.F1 + S.L, 0, S.r * S.n1 + 1.0], [S.x0 - ext, S.x0, 0, 1.1], [S.xTop, S.xTop + ext, S.N * S.r - 0.1, S.N * S.r + 1.1]);
     const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);

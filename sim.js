@@ -357,7 +357,8 @@ export class Sim {
     if (this.ev && this.ev.type === type) return this.endEvent();
     if (this.ev) this.endEvent();
     const E = EVENTS[type];
-    this.ev = { type, name: E.name, phase: 'gather', t0: this.time, hold: E.hold, holdT: E.hold, free: this.spots[type].slice(), joined: 0, arrived: 0, gatherTime: null };
+    this.ev = { type, name: E.name, phase: 'gather', t0: this.time, hold: E.hold, holdT: E.hold, free: this.spots[type].slice(), joined: 0, arrived: 0, gatherTime: null,
+      near: 0, falls: 0, peakOnStair: 0, peakQueue: 0, moments: [], fb0: this.safe.fallBlock, unsupT: 0, crowdT: 0 };
     for (const a of this.agents) if (a.kind === 'kid' && !a.leaving) this.joinEvent(a);
     for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0 && !a.resc) { this.endStepSilently(a); this.chooseNext(a); }
   }
@@ -380,13 +381,21 @@ export class Sim {
   }
   endEvent() {
     const ev = this.ev; if (!ev) return;
-    this.evLog.push({ type: ev.type, name: ev.name, gatherTime: ev.gatherTime, joined: ev.joined, arrived: ev.arrived });
+    this.evLog.push({ type: ev.type, name: ev.name, gatherTime: ev.gatherTime, joined: ev.joined, arrived: ev.arrived,
+      near: ev.near, falls: ev.falls, peakOnStair: ev.peakOnStair, peakQueue: ev.peakQueue, dur: this.time - ev.t0,
+      stopT: this.safe.fallBlock - ev.fb0, unsupT: ev.unsupT, crowdT: ev.crowdT, moments: ev.moments.slice() });
     this.ev = null;
     for (const a of this.agents) { a.evJoined = false; a.pendingEvent = false; if (a.cur && a.cur.k === 'act' && a.cur.act === 'event') { a.cur.t = 0; a.delay = this.rand(0, 2); } }
     for (const a of this.agents) if (a.kind === 'teacher' && a.role === 0 && !a.resc) { this.endStepSilently(a); this.chooseNext(a); }
   }
   eventTick(dt) {
     const ev = this.ev; if (!ev) return;
+    const onStair = this.onStair.filter(a => a.kind === 'kid').length;
+    const queue = this.agents.filter(a => a.kind === 'kid' && (a.state === 'waiting' || a.state === 'grabbing')).length;
+    ev.peakOnStair = Math.max(ev.peakOnStair, onStair);
+    ev.peakQueue = Math.max(ev.peakQueue, queue);
+    ev.unsupT += this.onStair.filter(a => a.kind === 'kid' && a.sup === 'none').length * dt;   // 아무것도 안 잡고 계단에 있던 아이 × 시간 (명·초)
+    if (onStair >= 6) ev.crowdT += dt;                                                          // 계단 위 아이 6명 이상 = 붐빔
     if (ev.phase === 'gather') { if ((ev.joined > 0 && ev.arrived >= ev.joined) || this.time - ev.t0 > 180) { ev.phase = 'hold'; ev.gatherTime = this.time - ev.t0; } }
     else { ev.holdT -= dt; if (ev.holdT <= 0) this.endEvent(); }
   }
@@ -518,10 +527,19 @@ export class Sim {
     const S = this.world.stair, k = a.stepK;
     const p = SAFETY.base * SAFETY.support[a.sup] * SAFETY.age[a.age] * (a.dir === 'down' ? SAFETY.down : 1) * (lg < 0.75 ? SAFETY.crowd : 1) * (a.avoiding ? SAFETY.pass : 1) * (isEdgeStep(S, k) ? SAFETY.edge : 1) * extra;
     const sf = this.safe; sf.riskSum[k] = (sf.riskSum[k] || 0) + p; sf.expTotal += p; sf.expFall += p * (1 - SAFETY.recover[a.sup]); if (extra === 1) sf.riskN[k] = (sf.riskN[k] || 0) + 1;   // 예상 위험(확률 합) — 히트맵과 순위에 씀
-    if (this.srng() < p) this.stumble(a, this.srng() > SAFETY.recover[a.sup]);
+    a._lg = lg; if (this.srng() < p) this.stumble(a, this.srng() > SAFETY.recover[a.sup]);
   }
   stumble(a, fall) {
     const k = a.stepK, sf = this.safe;
+    if (this.ev && !this._forced) {
+      if (fall) this.ev.falls++;
+      else this.ev.near++;
+      if (this.ev.moments.length < 40) this.ev.moments.push({   // 위험했던 순간: 언제·어디서·어떤 상황이었는지
+        t: this.time - this.ev.t0, fall: !!fall, kind: fall ? '넘어짐' : '휘청임', phase: this.ev.phase,
+        name: a.name, step: k != null ? stepName(this.world.stair, k) : '', dir: a.dir, sup: a.sup, crowd: a._lg != null && a._lg < 0.75, pass: !!a.avoiding,
+        onStair: this.onStair.filter(b => b.kind === 'kid').length
+      });
+    }
     if (fall) { a.fall = SAFETY.fallTime; a.wob = 0; sf.falls++; sf.fallSteps[k] = (sf.fallSteps[k] || 0) + 1; if (a.kind === 'kid' && a.mode === 'stair' && !a.resc) this.startRescue(a); }
     else { a.wob = SAFETY.wobbleTime; sf.near++; sf.nearSteps[k] = (sf.nearSteps[k] || 0) + 1; }
     a.tripStumble = true; a.stumbles = (a.stumbles || 0) + 1;
@@ -532,7 +550,7 @@ export class Sim {
     const S = this.world.stair, c = this.onStair.filter(a => a.kind === 'kid' && !a.resc && !a.wob && !a.fall && a.s > 0.8 && a.s < S.run - 0.8);
     if (!c.length) return null;
     c.sort((p, q) => (q.dir === 'down') - (p.dir === 'down') || Math.abs(p.s - S.run / 2) - Math.abs(q.s - S.run / 2));
-    const a = c[0]; this.stumble(a, a.sup !== 'handle'); return a;
+    const a = c[0]; this._forced = true; this.stumble(a, a.sup !== 'handle'); this._forced = false; return a;   // 재현은 이벤트 기록에서 뺌
   }
   exitStair(a) {
     const S = this.world.stair;
@@ -551,8 +569,44 @@ export class Sim {
     a.lane = null; a.dir = null; a.ghost = 1.2; a.wantHandle = false; a.sup = null; a.twist = 0; a.wob = 0; a.fall = 0;
     this.endStep(a);
   }
+  // 계단 지키기: 아이가 한 명이라도 계단을 쓰는 동안(줄 서기 포함) 선생님 한 명이 계단을 바라보며 서 있음
+  //  1층: 출입구 앞 네모난 가구(신발장) 옆, 내려오는 아이들이 바라보는 쪽에서 계단을 마주 봄
+  //  2층: 계단 맨 끝 참 끝쪽, 올라오는 아이들을 바로 앞에서 마주 봄
+  //  선생님이 있는 층의 자리로 가므로 지키러 가느라 계단을 오르내리지 않음. 계단이 4초 동안 비면 원래 하던 일로 돌아감
+  watchSpots() {
+    if (this._watch) return this._watch;
+    const S = this.world.stair, fix = (f, x, z) => { const n = this.nav[f]; return n.isB(x, z) ? n.center(n.nearFree(x, z)) : { x, z }; };
+    const b = fix(0, 0.9, 5.95), t = fix(1, CONFIG.platX2 - 0.5, Math.min(S.upZ, S.zOut - 0.4));
+    return (this._watch = [{ f: 0, ...b, hd: Math.PI / 2, where: '1층 계단 앞' }, { f: 1, ...t, hd: -Math.PI / 2, where: '2층 계단 끝' }]);
+  }
+  maintainStairWatch(dt) {
+    const busy = this.onStair.some(a => a.kind === 'kid') || this.qUp.list.some(a => a.kind === 'kid') || this.qDown.list.some(a => a.kind === 'kid');
+    this.watchIdle = busy ? 0 : (this.watchIdle || 0) + dt;
+    const ts = this.agents.filter(a => a.kind === 'teacher');
+    let watcher = ts.find(a => a.stairWatch && !a.leaving && !a.resc);
+    for (const t of ts) if (t.stairWatch && (t !== watcher)) { t.stairWatch = false; if (t.cur && t.cur.k === 'watch') { this.endStepSilently(t); this.chooseNext(t); } }
+    if (!busy) {
+      if (watcher && this.watchIdle > 4) { watcher.stairWatch = false; if (watcher.cur && watcher.cur.k === 'watch') { this.endStepSilently(watcher); this.chooseNext(watcher); } }
+      return;
+    }
+    const spots = this.watchSpots();
+    if (!watcher) {
+      const ok = a => !a.leaving && !a.resc && a.mode === 'floor' && !(a.cur && (a.cur.k === 'enter' || a.cur.k === 'exit'));
+      const cost = a => { const sp = spots[a.f]; return Math.hypot(a.x - sp.x, a.z - sp.z) + (TEACHER_ROLE[a.role % 5].stair ? -100 : 0) + (this.ev && a.role === 0 ? 50 : 0); };
+      watcher = ts.filter(ok).sort((p, q) => cost(p) - cost(q))[0];
+      if (!watcher) return;
+      watcher.stairWatch = true; this.cancelStep(watcher); watcher.plan = [];
+    }
+    if (watcher.mode !== 'floor') return;
+    if (!watcher.cur || watcher.cur.k !== 'watch') {
+      const sp = spots[watcher.f]; this.endStepSilently(watcher);
+      watcher.cur = { k: 'watch', tx: sp.x, tz: sp.z, hd: sp.hd, where: sp.where }; watcher.doing = '계단 지켜보기 · ' + sp.where;
+      this.setPath(watcher, sp.x, sp.z); watcher.state = 'walking';
+    }
+  }
   stairTick(dt) {
     const S = this.world.stair, P = this.P, gap = CONFIG.gapMin;
+    this.maintainStairWatch(dt);
     if (S.nL === 1) {
       if (!this.onStair.length) { this.flow.dir = null; this.flow.yieldTo = null; }
       else if (!this.flow.yieldTo) { const opp = this.flow.dir === 'up' ? this.qDown : this.qUp, h = opp.list[0]; if (h && h.cur && h.cur.ph === 'queue' && this.time - h.cur.qJoin > 8 && this.time - this.flow.start > 10) this.flow.yieldTo = this.flow.dir === 'up' ? 'down' : 'up'; }
@@ -615,8 +669,8 @@ export class Sim {
   dispatch(r, t) {
     const S = this.world.stair, k = r.kid;
     if (t.resc && t.resc !== r) { t.resc = null; }
-    if (t.mode === 'stair') { t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come'; r.top = t.s > k.s; t.cur = { k: 'rescue', r }; t.lane = k.lane; return; }
-    this.cancelStep(t); t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come';
+    if (t.mode === 'stair') { t.stairWatch = false; t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come'; r.top = t.s > k.s; t.cur = { k: 'rescue', r }; t.lane = k.lane; return; }
+    t.stairWatch = false; this.cancelStep(t); t.plan = []; t.resc = r; r.teacher = t; r.ph = 'come';
     const top = t.f === 1; r.top = top;
     const tz = Math.min(S.zOut - 0.15, Math.max(S.zIn + 0.15, k.z));
     t.cur = { k: 'rescue', r, tx: top ? S.xTop + 0.35 : S.x0 - 0.35, tz };
@@ -740,6 +794,10 @@ export class Sim {
       case 'stair': this.stairStep(a, st, dt); break;
       case 'rescue': this.rescueWalk(a, st, dt); break;
       case 'slide': this.slideStep(a, st, dt); break;
+      case 'watch': {   // 계단 지키기 자리로 가서 계단을 마주 보고 서 있음 (끝내는 건 maintainStairWatch)
+        if (this.walk(a, dt, 1.1)) { this.face(a, st.hd, dt); a.state = 'supervising'; } else a.state = 'walking';
+        break;
+      }
     }
   }
   stairStep(a, st, dt) {
@@ -928,7 +986,8 @@ export class Sim {
     return { ...c, safety, time: this.time, avgWait: mean(m.waits), avgStairTime: mean(m.stairTimes), throughputMin: win > 5 ? recent * 60 / win : null,
       passes: m.passes.length, upTotal: m.up, downTotal: m.down, encounters: m.encounters, density: n / area,
       handleUses: m.handleUses, calls: m.calls, gaveUp: m.gaveUp, handleWaitAvg: mean(m.handleWaits), zones, entries: m.entries,
-      ev: this.ev ? { name: this.ev.name, type: this.ev.type, phase: this.ev.phase, joined: this.ev.joined, arrived: this.ev.arrived, elapsed: this.time - this.ev.t0, holdT: this.ev.holdT, hold: this.ev.hold, gatherTime: this.ev.gatherTime } : null };
+      ev: this.ev ? { name: this.ev.name, type: this.ev.type, phase: this.ev.phase, joined: this.ev.joined, arrived: this.ev.arrived, elapsed: this.time - this.ev.t0, holdT: this.ev.holdT, hold: this.ev.hold, gatherTime: this.ev.gatherTime,
+        near: this.ev.near, falls: this.ev.falls, peakOnStair: this.ev.peakOnStair, peakQueue: this.ev.peakQueue } : null };
   }
   summary() {
     const m = this.met, mean = v => v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, T = this.time;
