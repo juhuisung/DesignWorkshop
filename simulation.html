@@ -7,6 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+/* 시작 화면에서 들어옴: View Transition이 있으면 겹치며 확대 전환, 없으면 페이드인으로 대신함 */
+if(new URLSearchParams(location.search).has('welcome-entry')){
+  const de=document.documentElement;de.classList.add('welcome-entry');
+  history.replaceState(null,'',location.pathname+location.hash);
+  if('onpagereveal' in window)addEventListener('pagereveal',e=>{if(!e.viewTransition)de.classList.add('welcome-fade')},{once:true});
+  else de.classList.add('welcome-fade');
+}
+</script>
 <style>
 /* VOICE everyday and calm: a design-research tool that feels like a toy
    IDEA one product screen: the kindergarten model floats in the middle, glass cards float around it
@@ -342,10 +351,17 @@ details.tbl summary{cursor:pointer;font-size:12.5px;color:var(--mute);margin-top
 ::view-transition-group(root){animation-duration:.5s}
 ::view-transition-old(root){animation:kf-back-out .38s cubic-bezier(.4,0,1,1) both}
 ::view-transition-new(root){animation:kf-back-in .5s cubic-bezier(.2,.8,.2,1) .06s both}
+/* 시작 화면 → 여기: 노란 화면이 앞으로 확대되며 흐려지고, 그 사이로 이 페이지가 다가오며 선명해짐 (멈춤 없이 겹침) */
+@keyframes kf-welcome-out{to{opacity:0;transform:scale(1.22);filter:blur(14px)}}
+@keyframes kf-welcome-in{from{opacity:0;transform:scale(.9);filter:blur(10px)}}
+.welcome-entry::view-transition-group(root){animation-duration:1.7s}
+.welcome-entry::view-transition-old(root){animation:kf-welcome-out 1.2s cubic-bezier(.45,0,.55,1) both}
+.welcome-entry::view-transition-new(root){animation:kf-welcome-in 1.5s cubic-bezier(.22,1,.36,1) .2s both}
+.welcome-fade body{animation:kf-welcome-in 1.3s cubic-bezier(.22,1,.36,1) both}
 /* View Transition을 지원하지 않는 브라우저: 누른 자리 쪽으로 확대·흐리게 한 뒤 넘어감 */
 @keyframes kf-leave{to{opacity:0;transform:scale(1.12)}}
 .kf-leave body{transform-origin:var(--kf-ox,50%) var(--kf-oy,50%);animation:kf-leave .32s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
-@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.kf-leave body{animation:none}}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.kf-leave body{animation:none}.welcome-fade body{animation:none}}
 
 /* ---------- minimal pass: soft glass on floating controls, plain soft cards for data (like the reference) */
 :root{--glass:light-dark(rgba(255,255,255,.44),rgba(44,42,52,.5));--glassB:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.08));

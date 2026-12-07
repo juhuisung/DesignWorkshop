@@ -24,32 +24,54 @@ a { color: inherit; }
   position: relative;
   min-height: 100svh;
   overflow: hidden;
+  transform-origin: center;
+  transition: opacity .6s cubic-bezier(.4, 0, .6, 1), transform .7s cubic-bezier(.4, 0, .6, 1), filter .7s ease;
   background:
     radial-gradient(ellipse at 50% 43%, rgba(255, 225, 119, .48), transparent 58%),
     linear-gradient(145deg, #f8d45c 0%, #f5ce51 55%, #f4c844 100%);
 }
+html.leaving, html.leaving body { overflow: hidden; }
+html.leaving .welcome { opacity: 0; transform: scale(1.12); filter: blur(10px); pointer-events: none; }
+/* 시작 화면 → 시뮬레이션: 기다림 없이 이어지는 문서 간 전환 (도착 페이지에서 애니메이션) */
+@view-transition { navigation: auto; }
+/* 로고 뒤 라인아트: 디자인 원리 페이지의 레일 모형을 흰 선으로, 제자리에서 천천히 회전 */
+.lineart {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: min(1240px, 96vw);
+  height: min(calc(70svh - 110px), 640px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.lineart.ready { opacity: 1; }
+.lineart canvas { display: block; width: 100%; height: 100%; }
 .brand-lockup {
   position: absolute;
   top: 44%;
   left: 50%;
   display: grid;
+  width: min(520px, calc(100vw - 40px));
   justify-items: center;
-  gap: 25px;
   transform: translate(-50%, -50%);
+  z-index: 1;
 }
 .mark {
   display: grid;
   width: 60px;
   height: 60px;
   place-items: center;
-  border: 12px solid #1d1c22;
-  border-radius: 17px;
+  margin-bottom: 22px;
+  border-radius: 18px;
+  background: #1d1c22;
 }
 .mark::after {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
-  background: #f5ce51;
+  width: 21px;
+  height: 21px;
+  border-radius: 7px;
+  background: #f2c418;
   content: "";
 }
 .wordmark {
@@ -61,72 +83,124 @@ a { color: inherit; }
   line-height: 1;
 }
 .enter {
+  --lift: 0px;
   position: absolute;
   top: 79%;
   left: 50%;
+  z-index: 1;
+  isolation: isolate;
   display: inline-flex;
-  width: min(420px, calc(100% - 48px));
-  min-height: 96px;
+  width: max-content;
+  max-width: calc(100% - 48px);
+  min-height: 72px;
   align-items: center;
   justify-content: center;
-  gap: 26px;
-  padding: 18px 30px;
-  transform: translate(-50%, -50%);
-  border: 1px solid rgba(255, 255, 255, .62);
+  gap: clamp(32px, 3vw, 48px);
+  padding: 12px clamp(28px, 3vw, 52px);
+  overflow: hidden;
+  transform: translate(-50%, calc(-50% + var(--lift)));
+  border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .1);
-  color: rgba(255, 255, 255, .96);
-  font-size: clamp(17px, 2vw, 25px);
+  /* 유리: 아주 옅은 반투명 면 + 뒤를 흐리게 + 위쪽에서 들어오는 빛 */
+  background:
+    radial-gradient(120% 140% at 50% -30%, rgba(255, 255, 255, .16), transparent 62%),
+    rgba(255, 255, 255, .12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .45),
+    inset 0 -1px 0 rgba(160, 110, 0, .06),
+    0 12px 32px -14px rgba(150, 100, 0, .22);
+  -webkit-backdrop-filter: blur(20px) saturate(110%) brightness(1.03);
+  backdrop-filter: blur(20px) saturate(110%) brightness(1.03);
+  color: #fff;
+  font-size: clamp(18px, 1.45vw, 22px);
   font-weight: 500;
   letter-spacing: -.025em;
   text-decoration: none;
-  transition: background-color .2s ease, transform .2s ease;
+  text-shadow: 0 1px 8px rgba(150, 100, 0, .12);
+  transition:
+    transform .6s cubic-bezier(.2, .8, .2, 1),
+    box-shadow .6s cubic-bezier(.2, .8, .2, 1),
+    background .6s ease;
 }
+/* 빛을 받는 테두리: 왼쪽 위는 밝고 오른쪽 아래로 갈수록 사라짐 */
+.enter::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .2) 40%, rgba(255, 255, 255, .08) 65%, rgba(255, 255, 255, .3));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  content: "";
+  pointer-events: none;
+  transition: opacity .4s ease;
+}
+.enter span, .enter svg { position: relative; }
+.enter svg { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
 .enter:hover {
-  transform: translate(-50%, calc(-50% - 3px));
-  background: rgba(255, 255, 255, .18);
+  --lift: -2px;
+  background:
+    radial-gradient(120% 140% at 50% -30%, rgba(255, 255, 255, .22), transparent 62%),
+    rgba(255, 255, 255, .17);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 -1px 0 rgba(160, 110, 0, .06),
+    0 16px 36px -14px rgba(150, 100, 0, .28);
+}
+.enter:hover svg { transform: translateX(3px); }
+.enter:active {
+  --lift: -1px;
+  transition-duration: .12s;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .4),
+    inset 0 2px 10px rgba(150, 100, 0, .08),
+    0 8px 20px -12px rgba(150, 100, 0, .22);
 }
 .enter:focus-visible {
   outline: 3px solid #1d1c22;
   outline-offset: 4px;
 }
-.enter svg { width: 22px; height: 22px; flex: none; }
+.enter svg { width: 20px; height: 20px; flex: none; }
 .tagline {
   position: absolute;
-  top: 90%;
+  bottom: 6%;
   left: 50%;
-  width: min(100% - 40px, 520px);
+  width: min(520px, calc(100% - 40px));
   margin: 0;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   color: rgba(255, 255, 255, .78);
-  font-size: clamp(13px, 1.35vw, 17px);
+  font-size: clamp(11px, .95vw, 13px);
   font-weight: 400;
   line-height: 1.65;
   text-align: center;
   word-break: keep-all;
 }
 @media (max-height: 680px) {
-  .brand-lockup { top: 35%; gap: 16px; }
-  .mark { width: 48px; height: 48px; border-width: 10px; border-radius: 14px; }
-  .mark::after { width: 12px; height: 12px; border-radius: 4px; }
+  .brand-lockup, .lineart { top: 38%; }
+  .lineart { height: calc(70svh - 110px); }
+  .mark { width: 48px; height: 48px; margin-bottom: 16px; border-radius: 14px; }
+  .mark::after { width: 17px; height: 17px; border-radius: 6px; }
   .enter { top: 73%; min-height: 72px; }
-  .tagline { top: 89%; }
 }
 @media (max-width: 600px) {
-  .brand-lockup { top: 37%; gap: 20px; }
-  .mark { width: 50px; height: 50px; border-width: 10px; border-radius: 15px; }
-  .mark::after { width: 14px; height: 14px; }
+  .brand-lockup { top: 38%; width: calc(100vw - 36px); }
+  .lineart { top: 38%; height: calc(68svh - 110px); }
+  .mark { width: 50px; height: 50px; margin-bottom: 18px; border-radius: 15px; }
+  .mark::after { width: 18px; height: 18px; border-radius: 6px; }
   .wordmark { font-size: clamp(32px, 10vw, 44px); }
-  .enter { top: 72%; min-height: 72px; gap: 14px; padding-inline: 20px; }
-  .tagline { top: 87%; width: calc(100% - 36px); font-size: 13px; }
+  .enter { top: 72%; min-height: 72px; }
+  .tagline { bottom: 6%; width: calc(100% - 36px); font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation: none !important; }
 }
 </style>
 </head>
 <body>
 <main class="welcome" aria-label="KINDERAIL">
+  <div class="lineart" id="lineart" aria-hidden="true"></div>
   <div class="brand-lockup">
     <span class="mark" aria-hidden="true"></span>
     <h1 class="wordmark">KINDERAIL</h1>
@@ -139,5 +213,192 @@ a { color: inherit; }
   </a>
   <p class="tagline">아이들의 움직임을 따라가며<br>공간과 이동의 새로운 가능성을 탐색합니다.</p>
 </main>
+<script>
+document.querySelector('.enter').addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const destination = new URL(event.currentTarget.href);
+  destination.searchParams.set('welcome-entry', '1');
+  // 문서 간 View Transition을 지원하면 바로 넘어감: 새 페이지가 그려질 때까지 이 화면이 그대로 남아 있다가 겹치며 바뀜 (빈 화면 멈춤 없음)
+  if ('onpageswap' in window || matchMedia('(prefers-reduced-motion: reduce)').matches) { location.assign(destination.href); return; }
+  // 지원하지 않는 브라우저: 확대하며 사라진 뒤 이동
+  document.documentElement.classList.add('leaving');
+  setTimeout(() => location.assign(destination.href), 520);
+});
+</script>
+<script defer src="./rail-glb.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+const host = document.getElementById('lineart');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const b64 = await Promise.resolve(window.KF_RAIL_GLB);
+if (b64) {
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const gltf = await new GLTFLoader().parseAsync(bin.buffer, '');
+  const model = gltf.scene.getObjectByName('model') || gltf.scene;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const dpr = Math.min(2, devicePixelRatio);
+  renderer.setPixelRatio(dpr);
+  renderer.setClearColor(0x000000, 0);
+  host.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(18, 1, 0.05, 40);
+
+  // 라인아트: 면은 그리지 않고 깊이만 남겨, 앞에서 보이는 선은 진하게, 다른 부품에 가려진 선(뒷모습일 때 앞쪽 부품 등)은 연하게 비쳐 보이게 함
+  // 매 프레임 보는 방향에 따라 실루엣(앞면·뒷면이 바뀌는 모서리)과 큰 꺾임 모서리만 골라 그림 — 메시 격자선은 그리지 않음
+  const SKIP = new Set(['field', 'x', 'pline', 'lens']);
+  // 선 위계: 큰 덩어리의 바깥 윤곽은 굵고 진하게, 꺾인 모서리·작은 부품은 가늘고 옅게 (최소 1px 이상)
+  const HIDDEN = .3;   // 가려진 선의 진하기 (보이는 선 대비)
+  const lm = (w, o) => ({
+    vis: new LineMaterial({ color: 0xffffff, linewidth: w, transparent: true, opacity: o, depthWrite: false }),
+    hid: new LineMaterial({ color: 0xffffff, linewidth: Math.max(1, w * .8), transparent: true, opacity: o * HIDDEN, depthWrite: false, depthFunc: THREE.GreaterDepth }),
+  });
+  // 가림 판정용: 색은 안 쓰고 깊이만 기록. 면을 살짝 뒤로 밀어 표면 위의 선이 묻히지 않게
+  const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+  const SEE_THROUGH = new Set(['p7', 'brush']);   // 투명 하우징·브러시는 아무것도 가리지 않음
+  const addLines = (o, geo, m) => { for (const [mat, ro] of [[m.hid, 1], [m.vis, 2]]) { const l = new LineSegments2(geo, mat); l.frustumCulled = false; l.renderOrder = ro; o.add(l); } };
+  const STYLE = {
+    major:  { sil: lm(2.0, 1),   crease: lm(1.25, .8) },   // 레일·벽 고정판
+    handle: { sil: lm(1.8, 1),   crease: lm(1.15, .8) },   // 손잡이·운반대 (움직이는 주인공)
+    shell:  { sil: lm(1.5, .7),  crease: lm(1.0, .4) },    // 투명 하우징
+    small:  { sil: lm(1.15, .75), crease: lm(1.0, .55) },  // 자석·바퀴·받침대 같은 작은 부품
+  };
+  const styleOf = key => ['p0', 'p1', 'plate'].includes(key) ? STYLE.major : ['p2', 'p3'].includes(key) ? STYLE.handle : key === 'p7' ? STYLE.shell : STYLE.small;
+  const allLineMats = Object.values(STYLE).flatMap(v => [v.sil.vis, v.sil.hid, v.crease.vis, v.crease.hid]);
+  const CREASE = Math.cos(THREE.MathUtils.degToRad(38));
+  const outlines = [];
+  function buildEdges(geo) {
+    const pos = geo.attributes.position, idx = geo.index, n = idx ? idx.count : pos.count;
+    const ids = new Map(), P = [], remap = new Int32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {   // 같은 자리의 꼭짓점을 하나로 (이음매에서 끊기지 않게)
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), k = `${Math.round(x * 1e5)}_${Math.round(y * 1e5)}_${Math.round(z * 1e5)}`;
+      let id = ids.get(k); if (id === undefined) { id = P.length / 3; ids.set(k, id); P.push(x, y, z); } remap[i] = id; }
+    const F = [], E = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let t = 0; t < n; t += 3) {
+      const v = [0, 1, 2].map(j => remap[idx ? idx.getX(t + j) : t + j]); if (v[0] === v[1] || v[1] === v[2] || v[2] === v[0]) continue;
+      a.fromArray(P, v[0] * 3); b.fromArray(P, v[1] * 3); c.fromArray(P, v[2] * 3);
+      const nrm = new THREE.Vector3().subVectors(c, b).cross(b.clone().sub(a)).normalize(); if (!isFinite(nrm.x)) continue;
+      const f = F.length; F.push(nrm.x, nrm.y, nrm.z, a.x, a.y, a.z);
+      for (let j = 0; j < 3; j++) { const p0 = v[j], p1 = v[(j + 1) % 3], key = p0 < p1 ? p0 * 1e7 + p1 : p1 * 1e7 + p0;
+        const e = E.get(key); if (e) e.push(f / 6); else E.set(key, [p0, p1, f / 6]); }
+    }
+    const always = [], test = [];
+    for (const e of E.values()) {
+      if (e.length !== 4) { always.push(e[0], e[1]); continue; }   // 열린 가장자리
+      const f1 = e[2] * 6, f2 = e[3] * 6, d = F[f1] * F[f2] + F[f1 + 1] * F[f2 + 1] + F[f1 + 2] * F[f2 + 2];
+      if (d < CREASE) always.push(e[0], e[1]); else test.push(e[0], e[1], e[2], e[3]);
+    }
+    return { P: new Float32Array(P), F: new Float32Array(F), always: new Int32Array(always), test: new Int32Array(test) };
+  }
+  const parts = []; model.traverse(o => { if (o.isMesh) parts.push(o); });
+  parts.forEach(o => {
+    const key = o.name.split('__')[0];
+    if (SKIP.has(key) || /^p6__(hub|drivebox)_R/.test(o.name)) { o.visible = false; return; }
+    o.material = SEE_THROUGH.has(key) ? new THREE.MeshBasicMaterial({ visible: false }) : depthOnly; o.renderOrder = 0;
+    const ed = buildEdges(o.geometry), st = styleOf(key);
+    // 꺾인 모서리: 보는 방향과 상관없이 고정
+    if (ed.always.length) { const arr = new Float32Array(ed.always.length * 3);
+      ed.always.forEach((v, i) => { arr[i * 3] = ed.P[v * 3]; arr[i * 3 + 1] = ed.P[v * 3 + 1]; arr[i * 3 + 2] = ed.P[v * 3 + 2]; });
+      addLines(o, new LineSegmentsGeometry().setPositions(arr), st.crease); }
+    // 실루엣: 매 프레임 다시 고름
+    if (ed.test.length) { const lg = new LineSegmentsGeometry(); lg.setPositions(new Float32Array(ed.test.length / 4 * 6));
+      addLines(o, lg, st.sil);
+      outlines.push({ mesh: o, ed, lg, buf: lg.attributes.instanceStart.data }); }
+  });
+  const camLocal = new THREE.Vector3(), inv = new THREE.Matrix4();
+  function updateOutlines() {
+    for (const { mesh, ed, lg, buf } of outlines) {
+      inv.copy(mesh.matrixWorld).invert(); camLocal.copy(cam.position).applyMatrix4(inv);
+      const { P, F, test } = ed, out = buf.array; let k = 0;
+      const put = (i, j) => { out[k++] = P[i * 3]; out[k++] = P[i * 3 + 1]; out[k++] = P[i * 3 + 2]; out[k++] = P[j * 3]; out[k++] = P[j * 3 + 1]; out[k++] = P[j * 3 + 2]; };
+      for (let i = 0; i < test.length; i += 4) {
+        const f1 = test[i + 2] * 6, f2 = test[i + 3] * 6;
+        const s1 = F[f1] * (camLocal.x - F[f1 + 3]) + F[f1 + 1] * (camLocal.y - F[f1 + 4]) + F[f1 + 2] * (camLocal.z - F[f1 + 5]);
+        const s2 = F[f2] * (camLocal.x - F[f2 + 3]) + F[f2 + 1] * (camLocal.y - F[f2 + 4]) + F[f2 + 2] * (camLocal.z - F[f2 + 5]);
+        if ((s1 > 0) !== (s2 > 0)) put(test[i], test[i + 1]);   // 실루엣
+      }
+      lg.instanceCount = k / 6; buf.needsUpdate = true;
+    }
+  }
+
+  // ── 손잡이 하나가 실제처럼 고리를 돎 (디자인 원리 페이지와 같은 동작 순서, 화면에서는 느리게) ──
+  const L = 1.3, R = 0.075, ZR = 0.085, P = 2 * L + 2 * Math.PI * R;
+  const ST = 0.25, STA = 0.07, QEND = 1.26, V_UP = 0.35, V_RET = 1.0, STEP_OUT = 0.085;
+  const TIME_SCALE = 0.4;
+  const ease = u => u * u * (3 - 2 * u);
+  function path(u) {
+    u = ((u % P) + P) % P; const H = L / 2;
+    if (u < L) return [new THREE.Vector3(-H + u, 0, ZR), new THREE.Vector3(1, 0, 0)];
+    u -= L; if (u < Math.PI * R) { const a = u / R; return [new THREE.Vector3(H + R * Math.sin(a), -R + R * Math.cos(a), ZR), new THREE.Vector3(Math.cos(a), -Math.sin(a), 0)]; }
+    u -= Math.PI * R; if (u < L) return [new THREE.Vector3(H - u, -2 * R, ZR), new THREE.Vector3(-1, 0, 0)];
+    u -= L; const a = u / R; return [new THREE.Vector3(-H - R * Math.sin(a), -R - R * Math.cos(a), ZR), new THREE.Vector3(-Math.cos(a), Math.sin(a), 0)];
+  }
+  // 대기 → 아이와 함께 이동 → 가며 수납 → 수납한 채 빠르게 귀환 → 다시 꺼냄
+  const SEG = [2.2, (L - STA - ST) / V_UP, (QEND - (L - ST)) / V_UP, (P - QEND + STA) / V_RET, 1.5];
+  const LOOP = SEG.reduce((a, b) => a + b, 0);
+  function state(t) {
+    t %= LOOP; let i = 0; while (t >= SEG[i]) t -= SEG[i++]; const u = t / SEG[i];
+    if (i === 0) return [STA, 0];
+    if (i === 1) return [STA + u * (L - STA - ST), 0];
+    if (i === 2) return [L - ST + u * (QEND - (L - ST)), ease(u)];
+    if (i === 3) { const e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2; return [QEND + e * (P - QEND + STA), 1]; }
+    return [STA, 1 - ease(u)];
+  }
+  const car = model.getObjectByName('car');
+  const segs = [1, 2, 3, 4, 5].map(i => model.getObjectByName('p3__seg' + i)).filter(Boolean);
+  const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(), M = new THREE.Matrix4();
+  function placeHandle(t) {
+    const [q, tele] = state(t), [p, tg] = path(q);
+    car.position.copy(p); Y.crossVectors(Z, tg); car.quaternion.setFromRotationMatrix(M.makeBasis(tg, Y, Z));
+    segs.forEach((c, i) => c.position.z = STEP_OUT * i * (1 - tele));
+  }
+
+  // 계단 기울기대로 놓인 레일을 수평으로 눕힘. 중심·크기는 그려지는 부품만, 손잡이가 도는 모든 위치를 포함해 계산
+  model.rotation.set(0, 0, 0);
+  const box = new THREE.Box3();
+  for (let k = 0; k < 24; k++) { placeHandle(k / 24 * LOOP); model.updateMatrixWorld(true);
+    parts.forEach(o => { if (o.visible) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } }); }
+  placeHandle(0); model.updateMatrixWorld(true);
+  const center = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(.5);
+  model.position.sub(center);
+  const spin = new THREE.Group(); spin.add(model); scene.add(spin);
+  // 세로축 하나로만 제자리 회전 (살짝 위에서 내려다봄)
+  const TILT = 0.1; spin.rotation.x = TILT;
+  const rXZ = Math.hypot(half.x, half.z), needV = rXZ * Math.sin(TILT) + half.y * Math.cos(TILT);
+
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    allLineMats.forEach(m => m.resolution.set(w, h));
+    cam.aspect = w / h;
+    const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2), th = tv * cam.aspect;
+    // 회전하는 반지름 rXZ의 원이 원근에서도 화면 안에 들도록 (가까이 온 쪽까지 포함)
+    const dist = Math.max(rXZ / Math.sin(Math.atan(th)), needV / tv + rXZ) * 1.02;
+    cam.position.set(0, 0, dist); cam.lookAt(0, 0, 0); cam.near = Math.max(.05, dist - rXZ * 1.5); cam.far = dist + rXZ * 1.5;
+    cam.updateProjectionMatrix();
+  }
+  resize(); new ResizeObserver(resize).observe(host);
+
+  // 약 3분 30초에 한 바퀴
+  let t = 0, yaw = -0.35, last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!reduce.matches) { t += dt * TIME_SCALE; yaw += dt * 0.03; }
+    spin.rotation.y = yaw;
+    placeHandle(t);
+    scene.updateMatrixWorld(); updateOutlines();
+    renderer.render(scene, cam);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(n => { last = n; frame(n); host.classList.add('ready'); });
+}
+</script>
 </body>
 </html>
