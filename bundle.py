@@ -14,6 +14,6 @@ for f in order:
         lines.append(ln)
     body.append('// ---- '+f+'\n'+'\n'.join(lines))
 js='\n'.join(three_imports)+'\n'+'\n'.join(body)
-html=open('index.html').read().replace('<script type="module" src="./app.js"></script>','<script type="module">\n'+js.replace('</script','<\\/script')+'\n</script>')
+html=open('simulation.html').read().replace('<script type="module" src="./app.js"></script>','<script type="module">\n'+js.replace('</script','<\\/script')+'\n</script>')
 open(sys.argv[1],'w').write(html)
 print(len(html))

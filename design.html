@@ -91,7 +91,7 @@ button{font:inherit;color:inherit}
   <div class="stage" id="stage"><canvas id="cv" aria-label="레일과 손잡이 3D 모형. 드래그해서 돌려 보세요"></canvas><div class="tags" id="tags"></div></div>
 
   <header class="top">
-    <a class="brand" href="./index.html" style="color:inherit;text-decoration:none"><i></i>KINDERAIL<small>손잡이 원리</small></a>
+    <a class="brand" href="./simulation.html" style="color:inherit;text-decoration:none"><i></i>KINDERAIL<small>손잡이 원리</small></a>
     <div class="files" id="files" role="group" aria-label="레일 선택">
       <button class="file" data-side="up" aria-pressed="true"><span class="dot"></span><b>A</b> — 오르기 레일 · 뒤쪽 벽</button>
       <button class="file" data-side="down" aria-pressed="false"><span class="dot"></span><b>B</b> — 내려가기 레일 · 앞쪽</button>
@@ -595,7 +595,7 @@ $('bWire').onclick = e => { const on = e.currentTarget.getAttribute('aria-presse
 $('bShell').onclick = () => toggleShell();
 function setUI(on) { document.body.classList.toggle('ui-off', !on); $('bUI').setAttribute('aria-pressed', on); $('bUI').title = on ? '설명 패널 숨기기' : '설명 패널 보기'; }
 $('bUI').onclick = () => setUI(document.body.classList.contains('ui-off'));
-$('bBack').onclick = () => { location.href = './index.html'; };
+$('bBack').onclick = () => { location.href = './simulation.html'; };
 $('cntBox').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (b) setCount(+b.dataset.n); });
 $('bSpin').onclick = e => { ctl.autoRotate = !ctl.autoRotate; e.currentTarget.setAttribute('aria-pressed', ctl.autoRotate); };
 const VIEWS = { home: () => { const c = model.localToWorld(new THREE.Vector3(0.1, -0.08, 0.08)); return [[c.x + 0.92, c.y + 2.3, c.z + 3.22], [c.x, c.y, c.z]]; }, close: () => { const p = car.getWorldPosition(new THREE.Vector3()); return [[p.x + 0.45, p.y + 0.3, p.z + 0.9], [p.x, p.y, p.z + 0.12]]; }, front: [[0, -0.02, 2.9], [0, -0.04, 0]] };
